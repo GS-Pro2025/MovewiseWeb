@@ -7,6 +7,7 @@ import { StatementFilters } from './StatementFilters';
 import { StatementToolbar } from './StatementToolbar';
 import { StatementDataTable } from './StatementDataTable';
 import { fetchStatementsByWeek } from '../data/StatementRepository';
+import { useExportCompany } from '../../utils/export/companyHeader';
 import { StatementExportUtils } from '../util/StatementExportUtils';
 import { StatementRecord, StatementsByWeekResponse, WeekSummary } from '../domain/StatementModels';
 import EditStatementDialog from './EditStatementDialog';
@@ -32,6 +33,7 @@ const getWeekRange = (year: number, week: number): { start: string; end: string 
 
 const StatementsTable: React.FC<{ onVerifyRecords?: (records: StatementRecord[]) => void }> = ({ onVerifyRecords }) => {
   const { t } = useTranslation();
+  const company = useExportCompany();
   const { enqueueSnackbar } = useSnackbar();
 
   const [data, setData] = useState<StatementRecord[]>([]);
@@ -120,8 +122,8 @@ const StatementsTable: React.FC<{ onVerifyRecords?: (records: StatementRecord[])
       />
       <StatementToolbar
         data={displayData} selectedRows={selectedRows}
-        onExportExcel={(data, filename) => { StatementExportUtils.exportToExcel(data, filename); }}
-        onExportPDF={(data, filename) => { StatementExportUtils.exportToPDF(data, filename, week, year); }}
+        onExportExcel={(data, filename) => { StatementExportUtils.exportToExcel(data, filename, company); }}
+        onExportPDF={(data, filename) => { StatementExportUtils.exportToPDF(data, filename, week, year, company); }}
         onRefresh={loadData} onVerifyRecords={onVerifyRecords}
       />
       <StatementDataTable

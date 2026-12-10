@@ -1,11 +1,14 @@
 import { SuperOrder } from '../domain/ModelsOCR';
 
+import { htmlHeader, type ExportCompany } from '../../utils/export/companyHeader';
+
 export const printFinancialReport = (
   superOrders: SuperOrder[],
   isSearchResults: boolean = false,
   week?: number,
   year?: number,
-  weekRange?: { start: string; end: string }
+  weekRange?: { start: string; end: string },
+  company?: ExportCompany | null
 ): void => {
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -312,6 +315,7 @@ export const printFinancialReport = (
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="header">
       <div class="title">FINANCIAL SUMMARY REPORT</div>
       <div class="subtitle">${isSearchResults 

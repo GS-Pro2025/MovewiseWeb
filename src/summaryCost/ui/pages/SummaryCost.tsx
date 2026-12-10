@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { useExportCompany } from '../../../utils/export/companyHeader';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileSpreadsheet, FileText } from 'lucide-react';
@@ -21,6 +22,7 @@ const getISOWeek = (date: Date): number => {
 };
 
 const SummaryCost: React.FC = () => {
+  const company = useExportCompany();
   const { t } = useTranslation();
   const today = new Date();
 
@@ -90,7 +92,8 @@ const SummaryCost: React.FC = () => {
         summaryCost.results, mode, year,
         mode === 'single_week' ? week : undefined,
         mode === 'week_range' ? startWeek : undefined,
-        mode === 'week_range' ? endWeek : undefined
+        mode === 'week_range' ? endWeek : undefined,
+        company
       );
     } finally {
       setIsExporting(false);
@@ -103,7 +106,8 @@ const SummaryCost: React.FC = () => {
       summaryCost.results, mode, year,
       mode === 'single_week' ? week : undefined,
       mode === 'week_range' ? startWeek : undefined,
-      mode === 'week_range' ? endWeek : undefined
+      mode === 'week_range' ? endWeek : undefined,
+      company
     );
   };
 

@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-unused-expressions */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from 'react';
-import { Document, Page, Text, View, StyleSheet, Image, pdf } from '@react-pdf/renderer'; // Quitamos PDFDownloadLink
+import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer'; // Quitamos PDFDownloadLink
 import { cancelPayments, createPayment, getPaymentById, setAssignExpense } from '../../service/PayrollService';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -15,21 +15,12 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { sendPdfEmail } from '../../service/EmailRepository';
 import { fetchWithAuth } from '../../service/authService';
+import { PdfCompanyHeader } from '../../utils/export/PdfCompanyHeader';
+import { loadExportCompany, type ExportCompany } from '../../utils/export/companyHeader';
 
 // ─────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────
-async function urlToBase64(url: string): Promise<string> {
-  const res  = await fetch(url);
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload  = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
 async function sendPdfViaWhatsapp({
   pdfBlob, phoneNumber, operatorName, periodStart, periodEnd,
 }: {
@@ -64,10 +55,6 @@ async function sendPdfViaWhatsapp({
 interface WeekAmounts {
   Mon?: number; Tue?: number; Wed?: number; Thu?: number;
   Fri?: number; Sat?: number; Sun?: number;
-}
-
-interface CompanyInfo {
-  name: string; address: string; license_number: string; logo_url: string;
 }
 
 interface PayrollModalProps {
@@ -161,36 +148,18 @@ const PayrollPDF: React.FC<{
   periodStart: string; periodEnd: string;
   dailyBonuses: WeekAmounts; totalDailyBonuses: number;
   expense: number; grandTotal: number;
-  company: CompanyInfo | null;
-  logoBase64: string | null;
-}> = ({ operatorData, days, periodStart, periodEnd, dailyBonuses, totalDailyBonuses, expense, grandTotal, company, logoBase64 }) => (
+  company: ExportCompany | null;
+}> = ({ operatorData, days, periodStart, periodEnd, dailyBonuses, totalDailyBonuses, expense, grandTotal, company }) => (
   <Document>
     <Page size="A4" style={pdfStyles.page}>
       {/* Header */}
-      <View style={pdfStyles.headerBand}>
-        <View>
-          {logoBase64
-            ? <Image src={logoBase64} style={pdfStyles.logo} />
-            : (
-              <View style={pdfStyles.logoFallback}>
-                <Text style={pdfStyles.logoFallbackText}>MW</Text>
-              </View>
-            )
-          }
-        </View>
-        <View style={pdfStyles.headerRight}>
-          <Text style={pdfStyles.companyName}>{company?.name || 'MovingWise'}</Text>
-          <Text style={pdfStyles.companyMeta}>{company?.address || ''}</Text>
-          <Text style={pdfStyles.companyMeta}>Licencia: {company?.license_number || ''}</Text>
-        </View>
-      </View>
-
-      {/* Title strip */}
-      <View style={pdfStyles.titleStrip}>
-        <Text style={pdfStyles.titleText}>RECIBO DE PAGO</Text>
-        <Text style={pdfStyles.dateText}>
-          {new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
-        </Text>
+      <View style={{ paddingHorizontal: 36, paddingTop: 20 }}>
+        <PdfCompanyHeader
+          company={company}
+          title="RECIBO DE PAGO"
+          subtitle={new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
+          licenseLabel="Licencia #"
+        />
       </View>
 
       <View style={pdfStyles.body}>
@@ -287,8 +256,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
   const [sendingEmail, setSendingEmail]       = useState(false);
   const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
   const [showSendOptions, setShowSendOptions] = useState(false);
-  const [company, setCompany]                 = useState<CompanyInfo | null>(null);
-  const [logoBase64, setLogoBase64]           = useState<string | null>(null);
+  const [company, setCompany]                 = useState<ExportCompany | null>(null);
   const [downloadingPDF, setDownloadingPDF]   = useState(false);
   const [draftPaymentId, setDraftPaymentId]   = useState<number | null>(
     operatorData.paymentStatus === 'draft' && operatorData.draftPaymentId != null
@@ -354,23 +322,11 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
     { key: 'Sun', label: 'Domingo'    },
   ];
 
-  // Load company info + convert logo to base64
+  // Load company info + logo (shared, cached)
   useEffect(() => {
-    fetchWithAuth(`${import.meta.env.VITE_URL_BASE}/companies/my-company/`)
-      .then(r => r.ok ? r.json() : null)
-      .then(async d => {
-        if (!d) return;
-        setCompany({ name: d.name, address: d.address, license_number: d.license_number, logo_url: d.logo_url });
-        if (d.logo_url) {
-          try {
-            const b64 = await urlToBase64(d.logo_url);
-            setLogoBase64(b64);
-          } catch {
-            // logo fallback silently
-          }
-        }
-      })
-      .catch(() => {});
+    let cancelled = false;
+    void loadExportCompany().then(c => { if (!cancelled) setCompany(c); });
+    return () => { cancelled = true; };
   }, []);
 
   // Petty cash advances already linked to this draft payment (they are part of `expense`).
@@ -573,7 +529,6 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
           expense={expense}
           grandTotal={grandTotal}
           company={company}
-          logoBase64={logoBase64}
         />
       );
 
@@ -611,7 +566,6 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
         expense={expense}
         grandTotal={grandTotal}
         company={company}
-        logoBase64={logoBase64}
       />
     );
     return await pdf(pdfDocument).toBlob();

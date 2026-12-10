@@ -39,6 +39,7 @@ import {
 } from "../../createOrder/repository/repositoryLocation";
 // Utils
 import { exportToExcel, exportToPDF } from "./exportUtils";
+import { useExportCompany } from "../../utils/export/companyHeader";
 
 // Types
 import { UpdateOrderData } from "../domain/ModelOrderUpdate";
@@ -609,14 +610,16 @@ const OrdersTable: React.FC = () => {
     setTimeout(() => setRefreshCostFuelsTrigger(null), 100);
   };
 
+  const company = useExportCompany();
+
   const handleExportExcel = (data: NormalizedTableData[], filename: string) => {
     const exportData = data.map((item) => ({ ...item } as TableData));
-    exportToExcel(exportData, filename);
+    exportToExcel(exportData, filename, company);
   };
 
   const handleExportPDF = (data: NormalizedTableData[], filename: string) => {
     const exportData = data.map((item) => ({ ...item } as TableData));
-    exportToPDF(exportData, filename);
+    exportToPDF(exportData, filename, company);
   };
 
   return (

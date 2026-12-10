@@ -1,8 +1,9 @@
 import * as XLSX from 'xlsx';
 import { TableData, TableDataExport } from '../domain/TableData';
+import { excelHeaderRows, type ExportCompany } from '../../utils/export/companyHeader';
 import { generatePrintableHTML, getOperatorsCost } from './exportToPrintableHTML';
 
-export const exportToExcel = (data: TableData[], filename: string): void => {
+export const exportToExcel = (data: TableData[], filename: string, company?: ExportCompany | null): void => {
   // Transform data for export (flatten complex fields)
   const exportData: TableDataExport[] = data.map(item => ({
     id: item.id,
@@ -34,12 +35,14 @@ export const exportToExcel = (data: TableData[], filename: string): void => {
     week: item.week,
   }));
 
-  const ws = XLSX.utils.json_to_sheet(exportData);
+  const headerRows = excelHeaderRows(company, 'Orders Report');
+  const ws = XLSX.utils.aoa_to_sheet(headerRows);
+  XLSX.utils.sheet_add_json(ws, exportData, { origin: headerRows.length });
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Orders');
   XLSX.writeFile(wb, `${filename}.xlsx`);
 };
 
-export const exportToPDF = (data: TableData[], filename: string): void => {
-  generatePrintableHTML(data, filename);
+export const exportToPDF = (data: TableData[], filename: string, company?: ExportCompany | null): void => {
+  generatePrintableHTML(data, filename, company);
 };

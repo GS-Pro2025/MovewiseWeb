@@ -18,6 +18,7 @@ import { FileDown, TrendingUp, Calendar } from 'lucide-react';
 import { SuperOrder } from '../domain/ModelsOCR';
 import { ExportUtils } from '../util/ExportUtils';
 import { useTranslation } from 'react-i18next';
+import { useExportCompany } from '../../utils/export/companyHeader';
 
 interface ExportMenuComponentProps {
   superOrders: SuperOrder[];
@@ -39,6 +40,7 @@ const ExportMenuComponent: React.FC<ExportMenuComponentProps> = ({
   fullWidth = false
 }) => {
   const { t } = useTranslation();
+  const company = useExportCompany();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -58,7 +60,7 @@ const ExportMenuComponent: React.FC<ExportMenuComponentProps> = ({
     setIsExporting(true);
     handleClose();
     try {
-      await ExportUtils.exportToExcel(superOrders, isSearchResults, week, year);
+      await ExportUtils.exportToExcel(superOrders, isSearchResults, week, year, company);
     } finally {
       setIsExporting(false);
     }
@@ -68,7 +70,7 @@ const ExportMenuComponent: React.FC<ExportMenuComponentProps> = ({
     setIsExporting(true);
     handleClose();
     try {
-      ExportUtils.exportToPDF(superOrders, isSearchResults, week, year, weekRange);
+      ExportUtils.exportToPDF(superOrders, isSearchResults, week, year, weekRange, company);
     } finally {
       setIsExporting(false);
     }

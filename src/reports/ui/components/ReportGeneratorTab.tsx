@@ -24,6 +24,7 @@ import { generateReport } from '../../data/ReportGenerateRepository';
 import ReportConfigBuilder from './ReportConfigBuilder';
 import ReportResults from './ReportResults';
 import { exportToCSV, exportToExcel, exportToPDF } from './ExportUtils';
+import { useExportCompany } from '../../../utils/export/companyHeader';
 
 interface Props {
   templates: ReportTemplate[];
@@ -51,6 +52,7 @@ function computeIsPreview(data: ReportResult): boolean {
 
 const ReportGeneratorTab: React.FC<Props> = ({ templates }) => {
   const { t } = useTranslation();
+  const company = useExportCompany();
   const { enqueueSnackbar } = useSnackbar();
 
   const [mode, setMode] = useState<Mode>('template');
@@ -127,9 +129,9 @@ const ReportGeneratorTab: React.FC<Props> = ({ templates }) => {
       if (!cfg) return;
 
       const filename = `movewise-report-${startDate}-${endDate}`;
-      if (format === 'excel')      exportToExcel(data, cfg, filename);
+      if (format === 'excel')      exportToExcel(data, cfg, filename, company);
       else if (format === 'csv')   exportToCSV(data, cfg, filename);
-      else if (format === 'pdf')   await exportToPDF(data, cfg, filename);
+      else if (format === 'pdf')   await exportToPDF(data, cfg, filename, company);
 
       setResult(data);
       setActiveConfig(cfg);

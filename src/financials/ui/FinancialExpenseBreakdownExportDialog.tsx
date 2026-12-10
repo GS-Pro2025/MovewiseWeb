@@ -1,4 +1,5 @@
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Typography, Divider } from "@mui/material";
+import { useExportCompany } from "../../utils/export/companyHeader";
 import { exportBreakdownToExcel, exportBreakdownToPDF } from "../util/BreakdownExportUtils";
 
 interface FinancialExpenseBreakdownExportDialogProps {
@@ -21,7 +22,9 @@ const FinancialExpenseBreakdownExportDialog: React.FC<FinancialExpenseBreakdownE
   startWeek,
   endWeek,
   year
-}) => (
+}) => {
+  const company = useExportCompany();
+  return (
   <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
     <DialogTitle>Export Expense Breakdown</DialogTitle>
     <DialogContent>
@@ -33,14 +36,14 @@ const FinancialExpenseBreakdownExportDialog: React.FC<FinancialExpenseBreakdownE
         <Button
           variant="contained"
           color="primary"
-          onClick={() => exportBreakdownToExcel(expenses, income, profit, startWeek, endWeek, year)}
+          onClick={() => exportBreakdownToExcel(expenses, income, profit, startWeek, endWeek, year, company)}
         >
           Export to Excel
         </Button>
         <Button
           variant="contained"
           color="secondary"
-          onClick={() => exportBreakdownToPDF(expenses, income, profit, startWeek, endWeek, year)}
+          onClick={() => exportBreakdownToPDF(expenses, income, profit, startWeek, endWeek, year, company)}
         >
           Print / PDF
         </Button>
@@ -51,5 +54,6 @@ const FinancialExpenseBreakdownExportDialog: React.FC<FinancialExpenseBreakdownE
     </DialogActions>
   </Dialog>
 );
+};
 
 export default FinancialExpenseBreakdownExportDialog;

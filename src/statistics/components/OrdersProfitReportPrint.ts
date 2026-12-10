@@ -1,11 +1,13 @@
 import { OrderPaidUnpaidWeekRange } from '../domain/OrdersPaidUnpaidModels';
 import { getWeekRange } from '../utils/dateUtils';
+import { htmlHeader, type ExportCompany } from '../../utils/export/companyHeader';
 
 export const printOrdersReport = (
   selectedWeek: number,
   year: number,
   paidOrders: OrderPaidUnpaidWeekRange[],
-  unpaidOrders: OrderPaidUnpaidWeekRange[]
+  unpaidOrders: OrderPaidUnpaidWeekRange[],
+  company?: ExportCompany | null
 ) => {
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -28,6 +30,7 @@ export const printOrdersReport = (
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="header">
       <div class="title">ORDERS PROFIT REPORT</div>
       <div class="subtitle">Week ${selectedWeek}</div>
@@ -68,7 +71,8 @@ export const printOrdersReport = (
 export const printUnpaidOrdersReport = (
   selectedWeek: number,
   year: number,
-  unpaidOrders: OrderPaidUnpaidWeekRange[]
+  unpaidOrders: OrderPaidUnpaidWeekRange[],
+  company?: ExportCompany | null
 ) => {
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -122,6 +126,7 @@ export const printUnpaidOrdersReport = (
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="unpaid-only-header">
       <div class="unpaid-only-title">UNPAID ORDERS REPORT</div>
       <div class="unpaid-only-subtitle">Week ${selectedWeek}</div>

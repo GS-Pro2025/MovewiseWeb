@@ -1,3 +1,4 @@
+import { excelHeaderRows, htmlHeader, styleExcelHeader, type ExportCompany } from '../../utils/export/companyHeader';
 import { StatementRecord } from '../domain/StatementModels';
 import { enqueueSnackbar } from 'notistack';
 
@@ -29,7 +30,8 @@ export class StatementExportUtils {
 
   static async exportToExcel(
     data: StatementRecord[],
-    filename: string
+    filename: string,
+    company?: ExportCompany | null
   ): Promise<void> {
     try {
       const XLSX = await import('xlsx');
@@ -49,7 +51,12 @@ export class StatementExportUtils {
 
       const dataWithTotals = [...exportData, totalsRow];
 
-      const ws = XLSX.utils.json_to_sheet(dataWithTotals);
+      const headerTitle = 'STATEMENTS REPORT';
+      const headerRows = excelHeaderRows(company, headerTitle);
+      const hdr = headerRows.length; // index of the column-header row
+      const ws = XLSX.utils.aoa_to_sheet(headerRows);
+      XLSX.utils.sheet_add_json(ws, dataWithTotals, { origin: hdr });
+      styleExcelHeader(ws, company, headerTitle);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Statements');
 
@@ -68,7 +75,7 @@ export class StatementExportUtils {
       const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
 
       for (let col = range.s.c; col <= range.e.c; col++) {
-        const cellAddress = XLSX.utils.encode_cell({ r: 0, c: col });
+        const cellAddress = XLSX.utils.encode_cell({ r: hdr, c: col });
         if (ws[cellAddress]) {
           ws[cellAddress].s = {
             font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 12 },
@@ -107,7 +114,8 @@ export class StatementExportUtils {
     data: StatementRecord[],
     _filename: string,
     week?: number,
-    year?: number
+    year?: number,
+    company?: ExportCompany | null
   ): void {
     try {
       const exportData = this.prepareExportData(data);
@@ -188,6 +196,7 @@ export class StatementExportUtils {
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="header">
       <div class="title">STATEMENTS REPORT</div>
       <div class="subtitle">${weekLabel}</div>

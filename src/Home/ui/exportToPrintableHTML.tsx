@@ -1,4 +1,5 @@
 import { TableData } from '../domain/TableData';
+import { htmlHeader, type ExportCompany } from '../../utils/export/companyHeader';
 
 const money = (n: number) =>
   '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -17,7 +18,7 @@ const fmtDate = (d: string) => {
 export const getOperatorsCost = (item: TableData): number =>
   (item.operators || []).reduce((sum, op) => sum + (Number(op.salary) || 0), 0);
 
-export const generatePrintableHTML = (data: TableData[], filename: string): void => {
+export const generatePrintableHTML = (data: TableData[], filename: string, company?: ExportCompany | null): void => {
   const totalOperatorsCost = data.reduce((sum, i) => sum + getOperatorsCost(i), 0);
   const totalFuelCost = data.reduce((sum, i) => sum + (i.fuelCost || 0), 0);
   const totalExtraCost = data.reduce((sum, i) => sum + (i.extraCost || 0), 0);
@@ -314,6 +315,7 @@ export const generatePrintableHTML = (data: TableData[], filename: string): void
 </head>
 <body>
     <div class="container">
+        <div style="padding:20px 30px 0;">${htmlHeader(company, '')}</div>
         <div class="header">
             <h1>Orders Report</h1>
             <p>Generated on ${new Date().toLocaleDateString('en-US', { 

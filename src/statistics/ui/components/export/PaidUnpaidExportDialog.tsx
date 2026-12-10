@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import { FileSpreadsheet, FileText, Calendar, Database, Download } from 'lucide-react';
 import { PaidUnpaidExportUtils } from './PaidUnpaidExportUtils';
+import { loadExportCompany } from '../../../../utils/export/companyHeader';
 
 export interface ExportDialogMode {
   type: 'range' | 'historic';
@@ -66,10 +67,11 @@ const PaidUnpaidExportDialog: React.FC<PaidUnpaidExportDialogProps> = ({
     setIsExporting(true);
     try {
       const data = await PaidUnpaidExportUtils.fetchDataForExport(exportMode);
+      const company = await loadExportCompany();
       if (format === 'xlsx') {
-        await PaidUnpaidExportUtils.exportToExcel(data, exportMode);
+        await PaidUnpaidExportUtils.exportToExcel(data, exportMode, company);
       } else {
-        PaidUnpaidExportUtils.openPrintableReport(data, exportMode);
+        PaidUnpaidExportUtils.openPrintableReport(data, exportMode, company);
       }
       onClose();
     } catch (err) {

@@ -2,6 +2,7 @@
 import { enqueueSnackbar } from 'notistack';
 import { OrdersPaidUnpaidWeekRangeResponse } from '../../../domain/OrdersPaidUnpaidModels';
 import { ExportDialogMode } from './PaidUnpaidExportDialog';
+import { excelHeaderRows, htmlHeader, styleExcelHeader, type ExportCompany } from '../../../../utils/export/companyHeader';
 import { getWeekRange } from '../../../utils/dateUtils';
 import { fetchOrdersPaidUnpaidWeekRange, fetchOrdersPaidUnpaidHistoric } from '../../../data/repositoryStatistics';
 
@@ -225,7 +226,8 @@ export class PaidUnpaidExportUtils {
    */
   static async exportToExcel(
     data: OrdersPaidUnpaidWeekRangeResponse | null,
-    exportMode: ExportDialogMode
+    exportMode: ExportDialogMode,
+    company?: ExportCompany | null
   ): Promise<void> {
     try {
       const XLSX = await import('xlsx');
@@ -261,7 +263,12 @@ export class PaidUnpaidExportUtils {
       // Combinar datos con totales
       const dataWithTotals = [...exportData, totalsRow];
 
-      const ws = XLSX.utils.json_to_sheet(dataWithTotals);
+      const headerTitle = 'PAYMENT ANALYTICS REPORT';
+      const headerRows = excelHeaderRows(company, headerTitle);
+      const hdr = headerRows.length; // index of the column-header row
+      const ws = XLSX.utils.aoa_to_sheet(headerRows);
+      XLSX.utils.sheet_add_json(ws, dataWithTotals, { origin: hdr });
+      styleExcelHeader(ws as any, company, headerTitle);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Payment Analytics');
 
@@ -284,7 +291,7 @@ export class PaidUnpaidExportUtils {
         const range = XLSX.utils.decode_range(ws['!ref']);
         // Header
         for (let col = range.s.c; col <= range.e.c; col++) {
-          const headerCell = XLSX.utils.encode_cell({ r: 0, c: col });
+          const headerCell = XLSX.utils.encode_cell({ r: hdr, c: col });
           if (!ws[headerCell]) continue;
           ws[headerCell].s = {
             font: { bold: true, color: { rgb: "FFFFFF" }, sz: 12 },
@@ -310,7 +317,7 @@ export class PaidUnpaidExportUtils {
           };
         }
         // Filas pagadas y no pagadas
-        for (let row = 1; row < totalsRowIndex; row++) {
+        for (let row = hdr + 1; row < totalsRowIndex; row++) {
           const paymentStatusCell = XLSX.utils.encode_cell({ r: row, c: 4 }); // Columna 4 es "Payment Status"
           if (!ws[paymentStatusCell]) continue;
           const isPaid = ws[paymentStatusCell].v === 'Paid';
@@ -350,7 +357,8 @@ export class PaidUnpaidExportUtils {
    */
   static openPrintableReport(
     data: OrdersPaidUnpaidWeekRangeResponse | null,
-    exportMode: ExportDialogMode
+    exportMode: ExportDialogMode,
+    company?: ExportCompany | null
   ): void {
     try {
       if (!data) {
@@ -372,7 +380,7 @@ export class PaidUnpaidExportUtils {
         return;
       }
 
-      const htmlContent = this.generatePrintHTML(data, exportData, exportMode);
+      const htmlContent = this.generatePrintHTML(data, exportData, exportMode, company);
       
       reportWindow.document.write(htmlContent);
       reportWindow.document.close();
@@ -392,7 +400,8 @@ export class PaidUnpaidExportUtils {
   private static generatePrintHTML(
     rawData: OrdersPaidUnpaidWeekRangeResponse,
     exportData: ExportData[],
-    exportMode: ExportDialogMode
+    exportMode: ExportDialogMode,
+    company?: ExportCompany | null
   ): string {
     const totalPaid = rawData.total_paid || 0;
     const totalUnpaid = rawData.total_unpaid || 0;
@@ -612,6 +621,7 @@ export class PaidUnpaidExportUtils {
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="header">
       <div class="title">PAYMENT ANALYTICS REPORT</div>
       <div class="subtitle">${dateRange}</div>
@@ -704,8 +714,9 @@ export class PaidUnpaidExportUtils {
    */
   static exportToPDF(
     data: OrdersPaidUnpaidWeekRangeResponse | null,
-    exportMode: ExportDialogMode
+    exportMode: ExportDialogMode,
+    company?: ExportCompany | null
   ): void {
-    this.openPrintableReport(data, exportMode);
+    this.openPrintableReport(data, exportMode, company);
   }
 }

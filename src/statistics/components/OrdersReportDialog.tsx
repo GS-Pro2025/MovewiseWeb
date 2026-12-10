@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderPaidUnpaidWeekRange } from '../domain/OrdersPaidUnpaidModels';
+import { useExportCompany } from '../../utils/export/companyHeader';
 import { printOrdersReport, printUnpaidOrdersReport } from './OrdersProfitReportPrint';
 
 interface OrdersReportDialogProps {
@@ -16,6 +17,7 @@ const OrdersReportDialog: React.FC<OrdersReportDialogProps> = ({
   show, selectedWeek, year, paidOrders, unpaidOrders, onClose,
 }) => {
   const { t } = useTranslation();
+  const company = useExportCompany();
 
   if (!show || !selectedWeek) return null;
 
@@ -61,7 +63,7 @@ const OrdersReportDialog: React.FC<OrdersReportDialogProps> = ({
           </h4>
           <div className="flex gap-2">
             <button
-              onClick={() => printOrdersReport(selectedWeek, year, paidOrders, unpaidOrders)}
+              onClick={() => printOrdersReport(selectedWeek, year, paidOrders, unpaidOrders, company)}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               <i className="fas fa-print"></i>
@@ -69,7 +71,7 @@ const OrdersReportDialog: React.FC<OrdersReportDialogProps> = ({
             </button>
             {unpaidOrders.length > 0 && (
               <button
-                onClick={() => printUnpaidOrdersReport(selectedWeek, year, unpaidOrders)}
+                onClick={() => printUnpaidOrdersReport(selectedWeek, year, unpaidOrders, company)}
                 className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
                 <i className="fas fa-exclamation-triangle"></i>
@@ -130,7 +132,7 @@ const OrdersReportDialog: React.FC<OrdersReportDialogProps> = ({
               {t('ordersReportDialog.unpaid.title', { count: unpaidOrders.length })}
               {unpaidOrders.length > 0 && (
                 <button
-                  onClick={() => printUnpaidOrdersReport(selectedWeek, year, unpaidOrders)}
+                  onClick={() => printUnpaidOrdersReport(selectedWeek, year, unpaidOrders, company)}
                   className="ml-auto text-xs px-3 py-1 bg-red-100 text-red-700 rounded-full hover:bg-red-200 transition-colors"
                 >
                   <i className="fas fa-print mr-1"></i>
