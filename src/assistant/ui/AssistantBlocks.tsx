@@ -34,21 +34,36 @@ import {
 } from 'recharts';
 import type {
   AssistantBlock,
+  AssistantHeaderBlock,
   AssistantChartBlock,
   AssistantKpiBlock,
   AssistantTableBlock,
 } from '../domain/AssistantModels';
-import { chartRows, isValidChart, safeFileName, sanitizeCell } from './assistantUtils';
+import { chartRows, findHeaderBlock, headerRangeText, isValidChart, safeFileName, sanitizeCell } from './assistantUtils';
+import { excelHeaderRows, styleExcelHeader, useExportCompany, type ExportCompany } from '../../utils/export/companyHeader';
 import { exportAssistantPdf } from './AssistantPdf';
 
 const CHART_COLORS = ['#0B2863', '#2e7d32', '#ed6c02', '#9c27b0', '#0288d1', '#d32f2f', '#795548', '#00897b'];
 
-async function exportTableToExcel(block: AssistantTableBlock) {
-  const XLSX = await import('xlsx');
+interface TableExportCtx {
+  company: ExportCompany | null;
+  title: string;
+  range: string;
+  rangeLabel: string;
+  licenseLabel: string;
+}
+
+async function exportTableToExcel(block: AssistantTableBlock, ctx: TableExportCtx) {
+  const { default: XLSX } = await import('xlsx-js-style');
+  const header = excelHeaderRows(ctx.company, ctx.title, { license: ctx.licenseLabel });
+  const summary: string[][] = ctx.range ? [[`${ctx.rangeLabel}: ${ctx.range}`], []] : [];
+  const prefix = [...header, ...summary];
   const sheet = XLSX.utils.aoa_to_sheet([
+    ...prefix,
     block.columns.map((c) => sanitizeCell(c)),
     ...block.rows.map((row) => row.map(sanitizeCell)),
   ]);
+  styleExcelHeader(sheet, ctx.company, ctx.title, { license: ctx.licenseLabel });
   // Fuerza tipo texto en los strings (también los que empiezan por = + - @): nunca se evalúan como fórmula.
   for (const addr of Object.keys(sheet)) {
     if (addr.startsWith('!')) continue;
@@ -60,10 +75,28 @@ async function exportTableToExcel(block: AssistantTableBlock) {
   }
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, 'Data');
-  XLSX.writeFile(book, `${safeFileName(block.title)}.xlsx`);
+  XLSX.writeFile(book, `${safeFileName(block.title || ctx.title)}.xlsx`);
 }
 
-const TableBlock: React.FC<{ block: AssistantTableBlock }> = ({ block }) => {
+const HeaderBlock: React.FC<{ block: AssistantHeaderBlock }> = ({ block }) => {
+  const { t } = useTranslation();
+  const range = headerRangeText(block);
+  if (typeof block.title !== 'string') return null;
+  return (
+    <Box>
+      <Typography variant="h6" fontWeight={700} sx={{ color: '#0B2863', wordBreak: 'break-word' }}>
+        {block.title}
+      </Typography>
+      {range && (
+        <Typography variant="body2" color="text.secondary">
+          {t('assistant.range')}: {range}
+        </Typography>
+      )}
+    </Box>
+  );
+};
+
+const TableBlock: React.FC<{ block: AssistantTableBlock; ctx: TableExportCtx }> = ({ block, ctx }) => {
   const { t } = useTranslation();
   return (
     <Paper variant="outlined" sx={{ p: 1.5, overflow: 'hidden', borderRadius: 2, width: '100%' }}>
@@ -75,7 +108,7 @@ const TableBlock: React.FC<{ block: AssistantTableBlock }> = ({ block }) => {
           <IconButton
             size="small"
             aria-label={t('assistant.exportExcel')}
-            onClick={() => void exportTableToExcel(block)}
+            onClick={() => void exportTableToExcel(block, ctx)}
             sx={{ color: 'text.secondary' }}
           >
             <TableChartIcon fontSize="small" />
@@ -215,13 +248,27 @@ const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, pdfTitle }) =
   const ref = useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = useState(false);
   const [pdfError, setPdfError] = useState(false);
+  const company = useExportCompany();
+  const headerBlock = findHeaderBlock(blocks);
+  const reportTitle = headerBlock?.title || pdfTitle || t('assistant.reportFallbackTitle');
+  const range = headerRangeText(headerBlock);
+  const tableCtx: TableExportCtx = {
+    company,
+    title: reportTitle,
+    range,
+    rangeLabel: t('assistant.range'),
+    licenseLabel: t('reports.other.license', { defaultValue: 'License #' }),
+  };
 
   const exportPdf = async () => {
     setExporting(true);
     setPdfError(false);
     try {
       await exportAssistantPdf(blocks, {
-        title: pdfTitle || t('assistant.title'),
+        title: reportTitle,
+        subtitle: range || undefined,
+        company,
+        licenseLabel: tableCtx.licenseLabel,
         locale: i18n.language === 'es' ? 'es-ES' : 'en-US',
         container: ref.current,
         kpiLabel: t('assistant.kpiTitle'),
@@ -236,6 +283,7 @@ const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, pdfTitle }) =
   return (
     <Box ref={ref} display="flex" flexDirection="column" gap={1.5}>
       {blocks.map((block, i) => {
+        if (!block || typeof block !== 'object') return null;
         if (block.type === 'text') {
           return (
             <Typography key={i} variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
@@ -243,7 +291,8 @@ const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, pdfTitle }) =
             </Typography>
           );
         }
-        if (block.type === 'table') return <TableBlock key={i} block={block} />;
+        if (block.type === 'header') return <HeaderBlock key={i} block={block} />;
+        if (block.type === 'table') return <TableBlock key={i} block={block} ctx={tableCtx} />;
         if (block.type === 'kpi') return <KpiBlock key={i} block={block} />;
         if (block.type === 'chart') return <ChartBlock key={i} block={block} index={i} />;
         return null;
