@@ -12,6 +12,7 @@ import TipsAndUpdatesIcon  from '@mui/icons-material/TipsAndUpdates';  // ← re
 import { FileDown } from 'lucide-react';
 import { OrdersPaidUnpaidWeekRangeResponse } from '../../../domain/OrdersPaidUnpaidModels';
 import { PaidUnpaidExportUtils } from './PaidUnpaidExportUtils';
+import { useExportCompany } from '../../../../utils/export/companyHeader';
 
 export interface ExportMode {
   type: 'range' | 'historic';
@@ -31,6 +32,7 @@ const PaidUnpaidExportMenu: React.FC<PaidUnpaidExportMenuProps> = ({
   rawData, exportMode, disabled = false, fullWidth = false
 }) => {
   const { t } = useTranslation();
+  const company = useExportCompany();
   const theme    = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -44,7 +46,7 @@ const PaidUnpaidExportMenu: React.FC<PaidUnpaidExportMenuProps> = ({
     setIsExporting(true);
     handleClose();
     try {
-      await PaidUnpaidExportUtils.exportToExcel(rawData, exportMode);
+      await PaidUnpaidExportUtils.exportToExcel(rawData, exportMode, company);
     } finally {
       setIsExporting(false);
     }
@@ -54,7 +56,7 @@ const PaidUnpaidExportMenu: React.FC<PaidUnpaidExportMenuProps> = ({
     setIsExporting(true);
     handleClose();
     try {
-      PaidUnpaidExportUtils.exportToPDF(rawData, exportMode);
+      PaidUnpaidExportUtils.exportToPDF(rawData, exportMode, company);
     } finally {
       setIsExporting(false);
     }

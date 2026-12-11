@@ -1,5 +1,6 @@
 import { Box, Typography, Table, TableBody, TableCell, TableRow, Button } from "@mui/material";
 import { exportBreakdownToPDF, exportBreakdownToExcel } from "../util/BreakdownExportUtils";
+import { useExportCompany } from "../../utils/export/companyHeader";
 import { useLocation, useNavigate } from "react-router-dom";
 
 type BreakdownState = {
@@ -14,6 +15,7 @@ type BreakdownState = {
 const FinancialExpenseBreakdownDetail = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const company = useExportCompany();
   // tipar el state recibido
   const state = (location.state as BreakdownState) || {};
   const {
@@ -56,14 +58,14 @@ const FinancialExpenseBreakdownDetail = () => {
         <Button
           variant="contained"
           color="primary"
-          onClick={() => exportBreakdownToExcel(expenses as Record<string, number>, Number(income), Number(profit), Number(startWeek), Number(endWeek), Number(year))}
+          onClick={() => exportBreakdownToExcel(expenses as Record<string, number>, Number(income), Number(profit), Number(startWeek), Number(endWeek), Number(year), company)}
         >
           Export to Excel
         </Button>
         <Button
           variant="contained"
           color="secondary"
-          onClick={() => exportBreakdownToPDF(expenses as Record<string, number>, Number(income), Number(profit), Number(startWeek), Number(endWeek), Number(year))}
+          onClick={() => exportBreakdownToPDF(expenses as Record<string, number>, Number(income), Number(profit), Number(startWeek), Number(endWeek), Number(year), company)}
         >
           Print / PDF
         </Button>

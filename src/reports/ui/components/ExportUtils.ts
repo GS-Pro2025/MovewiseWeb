@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import XLSX from 'xlsx-js-style';
 import type { ReportConfig, ReportResult } from '../../domain/ReportModels';
 import { FIELD_LABELS } from '../../domain/ReportModels';
+import { companyLines, drawPdfHeader, type ExportCompany } from '../../../utils/export/companyHeader';
 
 // ─── Label helpers ─────────────────────────────────────────────────────────────
 
@@ -46,6 +47,7 @@ function truncate(s: string, max = 25): string {
 /** Fields that should display as '0' (not blank) when null/undefined — numeric accounting fields. */
 const NUMERIC_FIELDS = new Set([
   'income', 'expense', 'weight', 'distance',
+  'cost', 'profit', 'margin', 'salaries',
   'salary', 'hourly_salary', 'additional_costs',
   'cost_fuel_distributed', 'fuel_qty_distributed', 'distance_distributed',
   'quantity',
@@ -147,6 +149,10 @@ function flattenOrderGroup(group: Record<string, unknown>, cols: string[]): Flat
     if (col === 'expense')  { row[col] = renderCell('expense',  consolidated['total_expense']);  continue; }
     if (col === 'weight')   { row[col] = renderCell('weight',   consolidated['total_weight']);   continue; }
     if (col === 'distance') { row[col] = renderCell('distance', consolidated['total_distance']); continue; }
+    if (col === 'cost')     { row[col] = renderCell('cost',     consolidated['total_cost']);     continue; }
+    if (col === 'profit')   { row[col] = renderCell('profit',   consolidated['total_profit']);   continue; }
+    if (col === 'margin')   { row[col] = renderCell('margin',   consolidated['margin']);         continue; }
+    if (col === 'salaries') { row[col] = renderCell('salaries', consolidated['total_salaries']); continue; }
 
     // ── Date: range if multi-day (DD/MM/YYYY -> DD/MM/YYYY) ──────────────
     if (col === 'date') {
@@ -396,7 +402,7 @@ function buildExcelOrderRows(
         if (col === 'payStatus') return formatPayStatus(order['payStatus']);
         if (col === 'status')    return formatValue(order['status']);
 
-        if (['income', 'expense', 'weight', 'distance'].includes(col))
+        if (['income', 'expense', 'weight', 'distance', 'cost', 'profit', 'margin', 'salaries'].includes(col))
           return renderCell(col, order[col]);
 
         if (col.startsWith('person.')) {
@@ -665,6 +671,8 @@ function xlsStyle(
 }
 
 const XLS_TITLE    = xlsStyle('FF0B2863', 'FFFFFFFF', true,  14);
+const XLS_COMPANY_NAME = xlsStyle('FFFFFFFF', 'FF0B2863', true, 14);
+const XLS_COMPANY_META = xlsStyle('FFFFFFFF', 'FF505050', false, 9);
 const XLS_SUBTITLE = xlsStyle('FFF09F52', 'FFFFFFFF', false,  9);
 const XLS_SEC_HDR  = xlsStyle('FF0B2863', 'FFFFFFFF', true,  10);
 const XLS_COL_HDR  = xlsStyle('FF1E4080', 'FFFFFFFF', true,   8, 'center', true);
@@ -695,6 +703,7 @@ function buildXlsSheet(
   numCols: number,
   titleText: string,
   subtitleText: string,
+  company?: ExportCompany | null,
 ): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ws: Record<string, any> = {};
@@ -714,6 +723,15 @@ function buildXlsSheet(
     rowHeights[R] = { hpt: height };
     R++;
   };
+
+  // ── Company header ───────────────────────────────────────────────────────────
+  if (company) {
+    const info = companyLines(company);
+    writeHeaderRow(XLS_COMPANY_NAME, info.name, 24);
+    if (info.address) writeHeaderRow(XLS_COMPANY_META, info.address, 16);
+    if (info.license) writeHeaderRow(XLS_COMPANY_META, info.license, 16);
+    R++;
+  }
 
   // ── Title row ────────────────────────────────────────────────────────────────
   writeHeaderRow(XLS_TITLE, titleText, 30);
@@ -764,7 +782,7 @@ function buildXlsSheet(
 
 // ─── Excel ────────────────────────────────────────────────────────────────────
 
-export function exportToExcel(result: ReportResult, config: ReportConfig, filename: string): void {
+export function exportToExcel(result: ReportResult, config: ReportConfig, filename: string, company?: ExportCompany | null): void {
   const reportTypeLabel = result.report_type === 'orders' ? 'Orders Report' : 'Operators Report';
   const titleText    = `Movewise  |  ${reportTypeLabel}`;
   const subtitleText = `Date range: ${formatDate(result.date_range.start)}  ->  ${formatDate(result.date_range.end)}`;
@@ -795,7 +813,7 @@ export function exportToExcel(result: ReportResult, config: ReportConfig, filena
   );
 
   const wb = XLSX.utils.book_new();
-  const ws = buildXlsSheet(sections, numCols, titleText, subtitleText);
+  const ws = buildXlsSheet(sections, numCols, titleText, subtitleText, company);
   XLSX.utils.book_append_sheet(wb, ws, result.report_type === 'orders' ? 'Report' : 'Operators');
   XLSX.writeFile(wb, `${filename}.xlsx`);
 }
@@ -823,7 +841,7 @@ export function exportToCSV(result: ReportResult, config: ReportConfig, filename
 
 // ─── PDF ───────────────────────────────────────────────────────────────────────
 
-export async function exportToPDF(result: ReportResult, config: ReportConfig, filename: string): Promise<void> {
+export async function exportToPDF(result: ReportResult, config: ReportConfig, filename: string, company?: ExportCompany | null): Promise<void> {
   // Pre-render section icons (async: SVG → canvas → PNG base64)
   const [iconTools, iconFuel, iconAssigns] = await Promise.all([
     createIconPng(SVG_WRENCH),
@@ -837,18 +855,12 @@ export async function exportToPDF(result: ReportResult, config: ReportConfig, fi
   const doc = new jsPDF({ orientation: isLandscape ? 'landscape' : 'portrait' });
   const pageW = doc.internal.pageSize.getWidth();
 
-  // ── Header bar ──────────────────────────────────────────────────────────────
-  // Brand colour rectangle
-  doc.setFillColor(11, 40, 99); // #0B2863
-  doc.rect(0, 0, pageW, 20, 'F');
-
-  // Title (white)
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.setFont('helvetica', 'bold');
+  // ── Header (company + title) ─────────────────────────────────────────────────
   const reportTypeLabel =
     result.report_type === 'orders' ? 'Orders Report' : 'Operators Report';
-  doc.text(`Movewise  |  ${reportTypeLabel}`, 10, 13);
+  // Use plain ASCII only — jsPDF built-in fonts do not support Unicode arrows
+  const subtitle = `Date range: ${formatDate(result.date_range.start)}  ->  ${formatDate(result.date_range.end)}`;
+  const contentY = drawPdfHeader(doc, company, `Movewise  |  ${reportTypeLabel}`, subtitle);
 
   // Record count badge (right-aligned)
   const badge =
@@ -859,23 +871,15 @@ export async function exportToPDF(result: ReportResult, config: ReportConfig, fi
   doc.setFont('helvetica', 'normal');
   const badgeW = doc.getTextWidth(badge) + 6;
   doc.setFillColor(240, 159, 82); // #F09F52 accent
-  doc.roundedRect(pageW - badgeW - 8, 5, badgeW, 10, 2, 2, 'F');
+  doc.roundedRect(pageW - badgeW - 8, 33, badgeW, 8, 2, 2, 'F');
   doc.setTextColor(255, 255, 255);
-  doc.text(badge, pageW - badgeW - 5, 11.5);
-
-  // ── Subtitle row ────────────────────────────────────────────────────────────
-  doc.setTextColor(80, 80, 80);
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  // Use plain ASCII only — jsPDF built-in fonts do not support Unicode arrows
-  const subtitle = `Date range: ${formatDate(result.date_range.start)}  ->  ${formatDate(result.date_range.end)}`;
-  doc.text(subtitle, 10, 27);
+  doc.text(badge, pageW - badgeW - 5, 38.5);
 
   // PDF body: truncate every cell to 25 chars to keep columns compact
   const pdfBody = rows.map((row) => cols.map((col) => truncate(row[col] ?? '')));
 
   autoTable(doc, {
-    startY: 31,
+    startY: contentY,
     head: [cols.map(columnHeader)],
     body: pdfBody,
     styles: {

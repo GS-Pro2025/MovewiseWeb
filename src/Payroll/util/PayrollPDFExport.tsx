@@ -2,12 +2,13 @@
 import React from 'react';
 import { PayrollExportProps, WeekAmounts } from '../../models/payrroll';
 import { formatCurrency, formatDate } from './PayrollUtil';
+import { htmlHeader, useExportCompany, type ExportCompany } from '../../utils/export/companyHeader';
 
 // ✅ SOLUCIÓN 1:
 type PdfExporterProps = PayrollExportProps;
 
 // Función para imprimir reporte (PDF con orientación landscape)
-const printReport = (props: PayrollExportProps): void => {
+const printReport = (props: PayrollExportProps, company?: ExportCompany | null): void => {
   const { operators, weekInfo, week, location, paymentStats, totalGrand, weekDates } = props;
   const totalNet = operators.reduce((sum, op) => sum + (op.netTotal || 0), 0);
   
@@ -302,6 +303,7 @@ const printReport = (props: PayrollExportProps): void => {
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="header">
       <div class="title">PAYROLL REPORT</div>
       <div class="subtitle">Week ${week} - ${location || 'All Locations'}</div>
@@ -407,8 +409,9 @@ const printReport = (props: PayrollExportProps): void => {
 };
 
 const PdfExporter: React.FC<PdfExporterProps> = (props) => {
+  const company = useExportCompany();
   const handlePrint = () => {
-    printReport(props);
+    printReport(props, company);
   };
 
   return (

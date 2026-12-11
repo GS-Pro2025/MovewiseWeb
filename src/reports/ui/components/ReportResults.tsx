@@ -20,6 +20,7 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import GridOnIcon from '@mui/icons-material/GridOn';
 import { FIELD_LABELS, type ReportConfig, type ReportResult } from '../../domain/ReportModels';
 import { exportToCSV, exportToExcel, exportToPDF } from './ExportUtils';
+import { useExportCompany } from '../../../utils/export/companyHeader';
 
 export type ExportFormat = 'excel' | 'csv' | 'pdf';
 
@@ -100,6 +101,10 @@ function buildGroupDisplayRecord(group: Record<string, unknown>): Record<string,
     expense: consolidated['total_expense'],
     weight: consolidated['total_weight'],
     distance: consolidated['total_distance'],
+    cost: consolidated['total_cost'],
+    profit: consolidated['total_profit'],
+    margin: consolidated['margin'],
+    salaries: consolidated['total_salaries'],
     // Date range (DD/MM/YYYY, with -> separator for multi-day)
     date:
       consolidated['date_first'] === consolidated['date_last']
@@ -158,6 +163,7 @@ const ReportResults: React.FC<Props> = ({
   exportingFormat = null,
 }) => {
   const { t } = useTranslation();
+  const company = useExportCompany();
 
   const previewCols = getPreviewColumns(config);
   const previewRecords = getPreviewRecords(result);
@@ -234,7 +240,7 @@ const ReportResults: React.FC<Props> = ({
                 onClick={() =>
                   isPreview && onExportAll
                     ? onExportAll('excel')
-                    : exportToExcel(result, config, reportName)
+                    : exportToExcel(result, config, reportName, company)
                 }
                 disabled={isAnyExporting}
               >
@@ -284,7 +290,7 @@ const ReportResults: React.FC<Props> = ({
                 onClick={() =>
                   isPreview && onExportAll
                     ? onExportAll('pdf')
-                    : void exportToPDF(result, config, reportName)
+                    : void exportToPDF(result, config, reportName, company)
                 }
                 disabled={isAnyExporting}
               >

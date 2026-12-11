@@ -14,6 +14,7 @@ import { listTemplates } from '../data/ReportTemplatesRepository';
 import TemplateList from './components/TemplateList';
 import TemplateFormDialog from './components/TemplateFormDialog';
 import ReportGeneratorTab from './components/ReportGeneratorTab';
+import OtherTransactionsTab from './components/OtherTransactionsTab';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -80,6 +81,7 @@ const ReportsPage: React.FC = () => {
         <Tabs value={tab} onChange={(_, v) => setTab(v)}>
           <Tab label={t('reports.tab.templates')} />
           <Tab label={t('reports.tab.generate')} />
+          <Tab label={t('reports.tab.other')} />
         </Tabs>
       </Box>
 
@@ -106,6 +108,11 @@ const ReportsPage: React.FC = () => {
       {/* Tab 1 — Generate Report */}
       <TabPanel value={tab} index={1}>
         <ReportGeneratorTab templates={templates} />
+      </TabPanel>
+
+      {/* Tab 2 — Operating Costs (Costos de obra) */}
+      <TabPanel value={tab} index={2}>
+        <OtherTransactionsTab />
       </TabPanel>
 
       {/* Create / Edit dialog */}

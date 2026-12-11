@@ -2,6 +2,8 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { OperatorRowExtended } from '../types/payroll.types';
 import { WeekAmounts } from '../../models/payrroll';
+import { PdfCompanyHeader } from '../../utils/export/PdfCompanyHeader';
+import type { ExportCompany } from '../../utils/export/companyHeader';
 
 const styles = StyleSheet.create({
   page: {
@@ -124,6 +126,7 @@ interface PayrollEmailPDFProps {
     end_date: string;
   };
   weekDates: { [key: string]: string };
+  company?: ExportCompany | null;
 }
 
 const formatCurrency = (amount: number): string => {
@@ -147,6 +150,7 @@ export const PayrollEmailPDF: React.FC<PayrollEmailPDFProps> = ({
   operator,
   weekInfo,
   weekDates,
+  company,
 }) => {
   const weekdayKeys: (keyof WeekAmounts)[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   
@@ -156,7 +160,7 @@ export const PayrollEmailPDF: React.FC<PayrollEmailPDFProps> = ({
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <Text style={styles.header}>WEEKLY PAYMENT SUMMARY</Text>
+        <PdfCompanyHeader company={company} title="WEEKLY PAYMENT SUMMARY" />
         
         {/* Operator Information */}
         <View style={styles.operatorInfo}>

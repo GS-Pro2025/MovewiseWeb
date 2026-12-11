@@ -3,6 +3,7 @@
 import { SuperOrder } from "../domain/ModelsOCR";
 import { enqueueSnackbar } from "notistack";
 import { printFinancialReport } from "./FinancialPrintUtils";
+import { excelHeaderRows, styleExcelHeader, type ExportCompany } from "../../utils/export/companyHeader";
 
 export interface ExportData {
   'Reference': string;
@@ -65,7 +66,8 @@ export class ExportUtils {
     superOrders: SuperOrder[],
     isSearchResults: boolean = false,
     week?: number,
-    year?: number
+    year?: number,
+    company?: ExportCompany | null
   ): Promise<void> {
     try {
       const XLSX = await import('xlsx');
@@ -90,7 +92,12 @@ export class ExportUtils {
       // Combinar datos con totales
       const dataWithTotals = [...exportData, totalsRow];
       
-      const ws = XLSX.utils.json_to_sheet(dataWithTotals);
+      const headerTitle = 'FINANCIAL SUMMARY REPORT';
+      const headerRows = excelHeaderRows(company, headerTitle);
+      const hdr = headerRows.length; // index of the column-header row
+      const ws = XLSX.utils.aoa_to_sheet(headerRows);
+      XLSX.utils.sheet_add_json(ws, dataWithTotals, { origin: hdr });
+      styleExcelHeader(ws as any, company, headerTitle);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Financial Summary');
       
@@ -103,7 +110,7 @@ export class ExportUtils {
       
       // Estilo del header
       for (let col = range.s.c; col <= range.e.c; col++) {
-        const cellAddress = XLSX.utils.encode_cell({ r: 0, c: col });
+        const cellAddress = XLSX.utils.encode_cell({ r: hdr, c: col });
         if (ws[cellAddress]) {
           ws[cellAddress].s = {
             font: { bold: true, color: { rgb: "FFFFFF" } },
@@ -147,10 +154,11 @@ export class ExportUtils {
     isSearchResults: boolean = false,
     week?: number,
     year?: number,
-    weekRange?: { start: string; end: string }
+    weekRange?: { start: string; end: string },
+    company?: ExportCompany | null
   ): void {
     try {
-      printFinancialReport(superOrders, isSearchResults, week, year, weekRange);
+      printFinancialReport(superOrders, isSearchResults, week, year, weekRange, company);
       enqueueSnackbar('PDF report opened for printing! 🖨️', { variant: 'success' });
     } catch (error) {
       enqueueSnackbar('Error opening PDF report ❌', { variant: 'error' });

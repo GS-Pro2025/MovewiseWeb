@@ -2,6 +2,7 @@
 import React from 'react';
 import { PayrollExportProps, WeekAmounts } from '../../models/payrroll';
 import { formatCurrency, formatDate, downloadFile } from './PayrollUtil';
+import { companyLines, escapeHtml, useExportCompany, type ExportCompany } from '../../utils/export/companyHeader';
 
 
 type ExcelCsvExporterProps = PayrollExportProps; 
@@ -75,7 +76,8 @@ const generateCSV = (props: PayrollExportProps): string => {
 };
 
 // Función para generar Excel
-const generateExcel = (props: PayrollExportProps): string => {
+const generateExcel = (props: PayrollExportProps, company?: ExportCompany | null): string => {
+  const info = companyLines(company);
   const { operators, weekInfo, week, location, paymentStats, totalGrand, weekDates } = props;
   const totalNet = operators.reduce((sum, op) => sum + (op.netTotal || 0), 0);
   
@@ -154,6 +156,11 @@ const generateExcel = (props: PayrollExportProps): string => {
 </head>
 <body>
   <table border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse;">
+    <!-- Company Header -->
+    <tr><td colspan="14" style="font-size: 16px; font-weight: bold; color: #0B2863;">${escapeHtml(info.name)}</td></tr>
+    ${info.address ? `<tr><td colspan="14" style="color: #505050;">${escapeHtml(info.address)}</td></tr>` : ''}
+    ${info.license ? `<tr><td colspan="14" style="color: #505050;">${escapeHtml(info.license)}</td></tr>` : ''}
+    <tr><td colspan="14"></td></tr>
     <!-- Main Header -->
     <tr><td colspan="14" class="main-header">PAYROLL REPORT</td></tr>
     <tr><td colspan="14" class="sub-header">Week ${week} - ${location || 'All Locations'}</td></tr>
@@ -253,6 +260,7 @@ const generateExcel = (props: PayrollExportProps): string => {
 };
 
 const ExcelCsvExporter: React.FC<ExcelCsvExporterProps> = (props) => {
+  const company = useExportCompany();
   const fileName = `payroll_week_${props.week}_${new Date().toISOString().split('T')[0]}`;
 
   const handleCSVExport = () => {
@@ -261,7 +269,7 @@ const ExcelCsvExporter: React.FC<ExcelCsvExporterProps> = (props) => {
   };
 
   const handleExcelExport = () => {
-    const excelContent = generateExcel(props);
+    const excelContent = generateExcel(props, company);
     downloadFile(excelContent, `${fileName}.xls`, 'application/vnd.ms-excel');
   };
 

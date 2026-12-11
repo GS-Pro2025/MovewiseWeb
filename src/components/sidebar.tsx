@@ -91,12 +91,14 @@ const Sidebar: FC<SidebarProps> = ({ isCollapsed, toggleSidebar, isMobileOpen, c
   const { t, i18n } = useTranslation();
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { missingSalaryCount } = useOperatorsAlert(); // ← consume el context
 
   useEffect(() => {
     const fetchUser = async () => {
       const token = Cookies.get("authToken");
       const decodedToken = await decodeJWTAsync(token ?? "");
+      setIsAdmin(decodedToken?.is_admin === true);
       if (!decodedToken) { setUser(null); return; }
       const userId = decodedToken.person_id;
       if (!userId) { setUser(null); return; }
@@ -268,12 +270,17 @@ const Sidebar: FC<SidebarProps> = ({ isCollapsed, toggleSidebar, isMobileOpen, c
           <NavItem icon="fa-home"                text={t("sidebar.nav.dashboard")}       isCollapsed={collapsed} to="/app/dashboard"        onClick={closeMobileMenu} />
           <NavItem icon="fa-solid fa-box"        text={t("sidebar.nav.createDaily")}     isCollapsed={collapsed} to="/app/create-daily"     onClick={closeMobileMenu} />
           <NavItem icon="fa-solid fa-money-bill" text={t("sidebar.nav.payroll")}         isCollapsed={collapsed} to="/app/payroll"           onClick={closeMobileMenu} />
+          <NavItem icon="fa-calendar-week"       text={t("sidebar.nav.weeklyReport")}     isCollapsed={collapsed} to="/app/weekly-operators-report" onClick={closeMobileMenu} />
+          <NavItem icon="fa-wallet"              text={t("sidebar.nav.pettyCash")}       isCollapsed={collapsed} to="/app/petty-cash"        onClick={closeMobileMenu} />
           <NavItem icon="fa-warehouse"           text={t("sidebar.nav.createWarehouse")} isCollapsed={collapsed} to="/app/create-warehouse"  onClick={closeMobileMenu} />
           {!!user?.is_superUser && (
             <NavItem icon="fa-file-invoice-dollar" text={t("sidebar.nav.statements")}   isCollapsed={collapsed} to="/app/statements"        onClick={closeMobileMenu} />
           )}
           {!!user?.is_superUser && (
             <NavItem icon="fa-chart-bar"         text={t("sidebar.nav.statistics")}      isCollapsed={collapsed} to="/app/statistics"       onClick={closeMobileMenu} />
+          )}
+          {isAdmin && (
+            <NavItem icon="fa-robot"             text={t("sidebar.nav.assistant")}       isCollapsed={collapsed} to="/app/assistant"        onClick={closeMobileMenu} />
           )}
 
           {/* ── Cost dropdown (index 1) ── */}

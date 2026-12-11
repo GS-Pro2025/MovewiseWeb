@@ -3,28 +3,24 @@
 /* eslint-disable @typescript-eslint/no-unused-expressions */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from 'react';
-import { Document, Page, Text, View, StyleSheet, Image, pdf } from '@react-pdf/renderer'; // Quitamos PDFDownloadLink
-import { cancelPayments, createPayment, setAssignExpense } from '../../service/PayrollService';
+import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer'; // Quitamos PDFDownloadLink
+import { cancelPayments, createPayment, getPaymentById, setAssignExpense } from '../../service/PayrollService';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { fetchFunds, fetchPaymentAdvances } from '../../pettyCash/data/RepositoryPettyCash';
+import { usePettyCashUser } from '../../pettyCash/ui/usePettyCashUser';
+import { PayrollAdvanceDialog } from './PayrollAdvanceDialog';
 import { updateAssign } from '../../service/AssignService';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { sendPdfEmail } from '../../service/EmailRepository';
 import { fetchWithAuth } from '../../service/authService';
+import { PdfCompanyHeader } from '../../utils/export/PdfCompanyHeader';
+import { loadExportCompany, type ExportCompany } from '../../utils/export/companyHeader';
 
 // ─────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────
-async function urlToBase64(url: string): Promise<string> {
-  const res  = await fetch(url);
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload  = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
 async function sendPdfViaWhatsapp({
   pdfBlob, phoneNumber, operatorName, periodStart, periodEnd,
 }: {
@@ -61,10 +57,6 @@ interface WeekAmounts {
   Fri?: number; Sat?: number; Sun?: number;
 }
 
-interface CompanyInfo {
-  name: string; address: string; license_number: string; logo_url: string;
-}
-
 interface PayrollModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -82,6 +74,7 @@ interface PayrollModalProps {
     expense?: number;
     assignmentIdsByDay?: { [key in keyof WeekAmounts]?: (number | string)[] };
     operator_phone?: string | null;
+    idOperator?: number;
   };
   periodStart: string;
   periodEnd: string;
@@ -155,36 +148,18 @@ const PayrollPDF: React.FC<{
   periodStart: string; periodEnd: string;
   dailyBonuses: WeekAmounts; totalDailyBonuses: number;
   expense: number; grandTotal: number;
-  company: CompanyInfo | null;
-  logoBase64: string | null;
-}> = ({ operatorData, days, periodStart, periodEnd, dailyBonuses, totalDailyBonuses, expense, grandTotal, company, logoBase64 }) => (
+  company: ExportCompany | null;
+}> = ({ operatorData, days, periodStart, periodEnd, dailyBonuses, totalDailyBonuses, expense, grandTotal, company }) => (
   <Document>
     <Page size="A4" style={pdfStyles.page}>
       {/* Header */}
-      <View style={pdfStyles.headerBand}>
-        <View>
-          {logoBase64
-            ? <Image src={logoBase64} style={pdfStyles.logo} />
-            : (
-              <View style={pdfStyles.logoFallback}>
-                <Text style={pdfStyles.logoFallbackText}>MW</Text>
-              </View>
-            )
-          }
-        </View>
-        <View style={pdfStyles.headerRight}>
-          <Text style={pdfStyles.companyName}>{company?.name || 'MovingWise'}</Text>
-          <Text style={pdfStyles.companyMeta}>{company?.address || ''}</Text>
-          <Text style={pdfStyles.companyMeta}>Licencia: {company?.license_number || ''}</Text>
-        </View>
-      </View>
-
-      {/* Title strip */}
-      <View style={pdfStyles.titleStrip}>
-        <Text style={pdfStyles.titleText}>RECIBO DE PAGO</Text>
-        <Text style={pdfStyles.dateText}>
-          {new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
-        </Text>
+      <View style={{ paddingHorizontal: 36, paddingTop: 20 }}>
+        <PdfCompanyHeader
+          company={company}
+          title="RECIBO DE PAGO"
+          subtitle={new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
+          licenseLabel="Licencia #"
+        />
       </View>
 
       <View style={pdfStyles.body}>
@@ -281,8 +256,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
   const [sendingEmail, setSendingEmail]       = useState(false);
   const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
   const [showSendOptions, setShowSendOptions] = useState(false);
-  const [company, setCompany]                 = useState<CompanyInfo | null>(null);
-  const [logoBase64, setLogoBase64]           = useState<string | null>(null);
+  const [company, setCompany]                 = useState<ExportCompany | null>(null);
   const [downloadingPDF, setDownloadingPDF]   = useState(false);
   const [draftPaymentId, setDraftPaymentId]   = useState<number | null>(
     operatorData.paymentStatus === 'draft' && operatorData.draftPaymentId != null
@@ -290,6 +264,12 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
       : null
   );
   const [savingExpense, setSavingExpense]     = useState(false);
+  const { t } = useTranslation();
+  const { personId } = usePettyCashUser();
+  const [advances, setAdvances]               = useState(0);
+  const [advanceFundId, setAdvanceFundId]     = useState<number | null>(null);
+  const [advanceDialog, setAdvanceDialog]     = useState(false);
+  const [preparingAdvance, setPreparingAdvance] = useState(false);
   const [description, setDescription]         = useState<string>(operatorData.paymentDescription || '');
   const [editingDescription, setEditingDescription] = useState(false);
   const [savingDescription, setSavingDescription]   = useState(false);
@@ -342,24 +322,62 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
     { key: 'Sun', label: 'Domingo'    },
   ];
 
-  // Load company info + convert logo to base64
+  // Load company info + logo (shared, cached)
   useEffect(() => {
-    fetchWithAuth(`${import.meta.env.VITE_URL_BASE}/companies/my-company/`)
-      .then(r => r.ok ? r.json() : null)
-      .then(async d => {
-        if (!d) return;
-        setCompany({ name: d.name, address: d.address, license_number: d.license_number, logo_url: d.logo_url });
-        if (d.logo_url) {
-          try {
-            const b64 = await urlToBase64(d.logo_url);
-            setLogoBase64(b64);
-          } catch {
-            // logo fallback silently
-          }
-        }
-      })
-      .catch(() => {});
+    let cancelled = false;
+    void loadExportCompany().then(c => { if (!cancelled) setCompany(c); });
+    return () => { cancelled = true; };
   }, []);
+
+  // Petty cash advances already linked to this draft payment (they are part of `expense`).
+  const loadAdvances = async (paymentId: number) => {
+    try { setAdvances((await fetchPaymentAdvances(paymentId)).total); } catch { setAdvances(0); }
+  };
+
+  useEffect(() => {
+    if (draftPaymentId != null) loadAdvances(draftPaymentId); else setAdvances(0);
+  }, [draftPaymentId]);
+
+  // Admin's own active fund, the source of every advance.
+  useEffect(() => {
+    if (personId == null) return;
+    fetchFunds({ holder_type: 'user', status: 'active' })
+      .then(fs => setAdvanceFundId(fs.find(f => f.holder_user === personId)?.id_fund ?? null))
+      .catch(() => setAdvanceFundId(null));
+  }, [personId]);
+
+  const manualExpense = Math.max(0, Math.round((expense - advances) * 100) / 100);
+
+  const handleOpenAdvance = async () => {
+    const firstAssignId = operatorData.assignmentIds?.[0];
+    if (firstAssignId == null || operatorData.idOperator == null) { toast.error(t('pettyCash.payroll.noOperator')); return; }
+    setPreparingAdvance(true);
+    try {
+      // The draft payment must exist (and hold the current manual edit) before it can be linked.
+      const saved = await setAssignExpense(Number(firstAssignId), expense || 0, description || null);
+      setDraftPaymentId(saved.payment_id);
+      setAdvanceDialog(true);
+    } catch (e: any) {
+      toast.error(`Error: ${e.message}`);
+    } finally {
+      setPreparingAdvance(false);
+    }
+  };
+
+  const handleAdvanceDone = async () => {
+    setAdvanceDialog(false);
+    if (draftPaymentId == null) return;
+    try {
+      // The backend added the advance to Payment.expense; re-sync instead of computing locally.
+      const pay = await getPaymentById(draftPaymentId);
+      setExpense(Number(pay.expense) || 0);
+      if (pay.description != null) setDescription(pay.description);
+      await loadAdvances(draftPaymentId);
+      toast.success(t('pettyCash.payroll.registered'));
+    } catch (e: any) {
+      toast.error(`Error: ${e.message}`);
+    }
+  };
 
   useEffect(() => {
     const bonusSum = Object.values(dailyBonuses).reduce((s, b) => s + (b || 0), 0);
@@ -511,7 +529,6 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
           expense={expense}
           grandTotal={grandTotal}
           company={company}
-          logoBase64={logoBase64}
         />
       );
 
@@ -549,7 +566,6 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
         expense={expense}
         grandTotal={grandTotal}
         company={company}
-        logoBase64={logoBase64}
       />
     );
     return await pdf(pdfDocument).toBlob();
@@ -621,6 +637,17 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
   return (
     <>
       <ToastContainer position="top-right" autoClose={4000} theme="light" />
+      {advanceDialog && advanceFundId != null && draftPaymentId != null && operatorData.idOperator != null && (
+        <PayrollAdvanceDialog
+          fundId={advanceFundId}
+          operatorId={operatorData.idOperator}
+          operatorName={`${operatorData.name} ${operatorData.lastName}`}
+          paymentId={draftPaymentId}
+          netAvailable={(operatorData.total || 0) + Object.values(dailyBonuses).reduce((a, b) => a + (b || 0), 0) - expense}
+          onClose={() => setAdvanceDialog(false)}
+          onDone={handleAdvanceDone}
+        />
+      )}
 
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden">
@@ -748,12 +775,12 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                 <span className="font-bold" style={{ color: '#27ae60' }}>+ {formatCurrency(bonusTotal())}</span>
               </div>
               <div className="flex justify-between items-center px-4 py-3 rounded-lg border" style={{ backgroundColor: '#fdecea', borderColor: '#f5c6cb' }}>
-                <span className="font-semibold text-sm" style={{ color: '#c0392b' }}>✗ Gastos</span>
+                <span className="font-semibold text-sm" style={{ color: '#c0392b' }}>✗ {advances > 0 ? t('pettyCash.payroll.manual') : 'Gastos'}</span>
                 <div className="flex items-center gap-1">
                   <span style={{ color: '#c0392b' }} className="text-sm">-$</span>
                   <input
-                    type="number" value={expense || ''} min="0" step="0.01" placeholder="0.00"
-                    onChange={e => setExpense(parseFloat(e.target.value) || 0)}
+                    type="number" value={manualExpense || ''} min="0" step="0.01" placeholder="0.00"
+                    onChange={e => setExpense((parseFloat(e.target.value) || 0) + advances)}
                     disabled={loading || isPaid || savingExpense}
                     className="w-24 px-2 py-1 text-right border rounded-md text-sm font-semibold disabled:opacity-50 outline-none focus:ring-1"
                     style={{ borderColor: '#f5c6cb', color: '#c0392b', backgroundColor: '#fdecea' }}
@@ -772,6 +799,32 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                   </button>
                 </div>
               </div>
+              {(advances > 0 || (!isPaid && operatorData.idOperator != null)) && (
+                <div className="px-4 py-3 rounded-lg border" style={{ backgroundColor: '#fff8e6', borderColor: '#f5deb3' }}>
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-sm" style={{ color: '#b9770e' }}>✗ {t('pettyCash.payroll.advances')}</span>
+                    <span className="font-bold text-sm" style={{ color: '#b9770e' }}>- {formatCurrency(advances)}</span>
+                  </div>
+                  {advances > 0 && <p className="text-xs text-gray-500 mt-1">{t('pettyCash.payroll.readOnly')}</p>}
+                  {!isPaid && operatorData.idOperator != null && (
+                    advanceFundId != null ? (
+                      <button
+                        type="button"
+                        onClick={handleOpenAdvance}
+                        disabled={loading || savingExpense || preparingAdvance}
+                        className="mt-2 text-xs font-semibold text-[#0B2863] hover:underline disabled:opacity-50"
+                      >
+                        + {t('pettyCash.payroll.add')}
+                      </button>
+                    ) : (
+                      <p className="mt-2 text-xs text-gray-500">
+                        {t('pettyCash.payroll.noFund')}{' '}
+                        <Link to="/app/petty-cash" className="text-[#0B2863] font-semibold hover:underline">{t('pettyCash.payroll.goFund')}</Link>
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
               {isPaid && !editingDescription ? (
                 description ? (
                   <div className="px-4 py-3 rounded-lg border border-blue-100" style={{ backgroundColor: '#eff6ff' }}>

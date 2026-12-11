@@ -7,6 +7,9 @@ import { isAuthenticated } from './service/authService';
 import { useState, useEffect } from 'react';
 import LoadingSpinner from './components/Login_Register/LoadingSpinner';
 import PayrollPage from './Payroll/pages/PayrollPage';
+import WeeklyOperatorsReport from './weeklyReport/ui/WeeklyOperatorsReport';
+import PettyCashPage from './pettyCash/ui/PettyCashPage';
+import PettyCashDetailPage from './pettyCash/ui/PettyCashDetailPage';
 import ResumeFuel from './resumeFuel/ui/pages/ResumeFuel';
 import SummaryCost from './summaryCost/ui/pages/SummaryCost';
 import ExtraCost from './extraCost/ui/pages/ExtraCost';
@@ -28,6 +31,7 @@ import StatementPage from './statement/ui/StatementPage';
 import MyCompanyPage from './myCompanyPage/ui/MyCompanyPage';
 import TrucksPage from './Truck/ui/TrucksPage';
 import ReportsPage from './reports/ui/ReportsPage';
+import AssistantPage from './assistant/ui/AssistantPage';
 import { OperatorsAlertProvider } from './operators/ui/components/context/Operatorsalertcontext'; 
 
 const App = () => {
@@ -99,6 +103,9 @@ const App = () => {
           <Route path="summary-cost"                     element={<SummaryCost />} />
           <Route path="operators"                        element={<OperatorsPage />} />
           <Route path="payroll"                          element={<PayrollPage />} />
+          <Route path="weekly-operators-report"          element={<WeeklyOperatorsReport />} />
+          <Route path="petty-cash"                       element={<PettyCashPage />} />
+          <Route path="petty-cash/:id"                   element={<PettyCashDetailPage />} />
           <Route path="extra-cost"                       element={<ExtraCost />} />
           <Route path="add-operators-to-order/:orderKey" element={<AddOperatorsToOrder />} />
           <Route path="create-daily"                     element={<CreateOrder />} />
@@ -117,6 +124,8 @@ const App = () => {
           <Route path="operator-loans"                   element={<LoansSummary />} />
           <Route path="trucks"                           element={<TrucksPage />} />
           <Route path="reports"                          element={<ReportsPage />} />
+          <Route path="assistant"                      element={<AssistantPage />} />
+          <Route path="assistant/:conversationId"        element={<AssistantPage />} />
         </Route>
 
         <Route

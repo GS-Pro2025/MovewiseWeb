@@ -17,6 +17,7 @@ import { sendPdfEmail } from '../../service/EmailRepository';
 import { PayrollEmailPDF } from './PayrollEmailPDF';
 import { OperatorRowExtended } from '../types/payroll.types';
 import { useSnackbar } from 'notistack';
+import { loadExportCompany, useExportCompany } from '../../utils/export/companyHeader';
 
 interface PayrollEmailDialogProps {
   open: boolean;
@@ -51,6 +52,7 @@ export const PayrollEmailDialog: React.FC<PayrollEmailDialogProps> = ({
   const [customSubject, setCustomSubject] = useState('');
   const [customBody, setCustomBody] = useState('');
   const { enqueueSnackbar } = useSnackbar();
+  const company = useExportCompany();
 
   // Default templates (single subject + body). Use {{operator_name}} as placeholder.
   const DEFAULT_SUBJECT = 'Weekly Payment Summary - {{operator_name}}';
@@ -191,6 +193,7 @@ Payroll Department`;
     setError(null);
 
     try {
+      const pdfCompany = await loadExportCompany();
       // Generar el PDF usando react-pdf
       const pdfBlob = await new Promise<Blob>((resolve, reject) => {
         import('@react-pdf/renderer').then(({ pdf }) => {
@@ -199,6 +202,7 @@ Payroll Department`;
               operator={operator}
               weekInfo={weekInfo}
               weekDates={weekDates}
+              company={pdfCompany}
             />
           );
           
@@ -288,6 +292,7 @@ Payroll Department`;
                 operator={operator}
                 weekInfo={weekInfo}
                 weekDates={weekDates}
+                company={company}
               />
             }
             fileName={`payroll-${operator.code}-week-${weekInfo.start_date}.pdf`}

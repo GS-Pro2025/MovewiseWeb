@@ -1,3 +1,5 @@
+import { excelHeaderRows, htmlHeader, type ExportCompany } from '../../utils/export/companyHeader';
+
 // Utilidades mejoradas para exportar el breakdown a Excel y PDF/Print
 // Con diseño profesional similar al reporte de pagos
 export function exportBreakdownToExcel(
@@ -6,13 +8,15 @@ export function exportBreakdownToExcel(
   profit: number,
   startWeek: number,
   endWeek: number,
-  year: number
+  year: number,
+  company?: ExportCompany | null
 ) {
   import('xlsx').then((XLSX) => {
     const sortedExpenses = Object.entries(expenses).sort(([, a], [, b]) => b - a);
 
     // Solo tabla de dos columnas: tipo y valor, gastos primero, luego income y profit
     const tableData = [
+      ...excelHeaderRows(company, 'EXPENSE BREAKDOWN REPORT'),
       ['Category', 'Amount'],
       ...sortedExpenses.map(([type, value]) => [type, value]),
       ['Income', income],
@@ -62,7 +66,8 @@ export function exportBreakdownToPDF(
   profit: number,
   startWeek: number,
   endWeek: number,
-  year: number
+  year: number,
+  company?: ExportCompany | null
 ) {
   const dateRange = `${year}, Weeks ${startWeek}-${endWeek}`;
   const totalExpenses = Object.values(expenses).reduce((sum, val) => sum + val, 0);
@@ -293,6 +298,7 @@ export function exportBreakdownToPDF(
   </div>
 
   <div class="report-container">
+    <div style="padding:16px 20px 0;">${htmlHeader(company, '')}</div>
     <div class="header">
       <div class="title">EXPENSE BREAKDOWN REPORT</div>
       <div class="subtitle">${dateRange}</div>

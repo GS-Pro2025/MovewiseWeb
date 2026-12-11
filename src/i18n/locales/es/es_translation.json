@@ -325,7 +325,10 @@
       "expenseBreakdown": "Desglose de Gastos",
       "operatorLoans": "Préstamos de Operadores",
       "trucks": "Administración de Vehículos",
-      "reports": "Generador de Informes"
+      "reports": "Generador de Informes",
+      "pettyCash": "Caja Menor",
+      "weeklyReport": "Informe semanal de operadores",
+      "assistant": "Asistente IA"
     }
   },
   "reports": {
@@ -334,7 +337,46 @@
     "save": "Guardar",
     "tab": {
       "templates": "Plantillas",
-      "generate": "Generar Informe"
+      "generate": "Generar Informe",
+      "other": "Costos de obra"
+    },
+    "other": {
+      "weekly": "Semanal",
+      "biweekly": "Quincenal",
+      "monthly": "Mensual",
+      "date": "Fecha",
+      "month": "Mes",
+      "useAi": "Agrupar con IA",
+      "generate": "Generar",
+      "generating": "Generando...",
+      "biweeklyHint": "Se usará la quincena (1–15 o 16–fin de mes) que contiene la fecha.",
+      "weekHint": "Se usará la semana (lunes a domingo) que contiene la fecha.",
+      "range": "Rango",
+      "aiFallback": "No se usó IA; se aplicó agrupación por palabras clave.",
+      "totalOther": "Total costos de obra",
+      "workedDays": "Días trabajados",
+      "fixedPerDay": "Costo fijo por día",
+      "noWorkedDays": "sin días trabajados",
+      "count": "Nº de cobros",
+      "category": "Categoría",
+      "total": "Total",
+      "perDay": "Costo por día",
+      "detail": "Detalle de cobros",
+      "description": "Descripción",
+      "amount": "Monto",
+      "empty": "Sin datos",
+      "error": "Error al generar el informe",
+      "exportError": "Error al exportar",
+      "reportTitle": "Informe de costos de obra",
+      "fileName": "costos_de_obra",
+      "license": "Licencia #",
+      "metric": "Métrica",
+      "value": "Valor",
+      "period": "Período",
+      "dateRange": "Rango de fechas",
+      "categories": "Categorías",
+      "transactions": "Cobros",
+      "summary": "Resumen"
     },
     "config": {
       "reportType": "Tipo de Informe",
@@ -394,7 +436,11 @@
       "end_time": "Hora de Fin",
       "additional_costs": "Costos Adicionales",
       "order_key_ref": "Orden #",
-      "order_date": "Fecha de Orden"
+      "order_date": "Fecha de Orden",
+      "cost": "Costo",
+      "profit": "Resultado",
+      "margin": "Margen %",
+      "salaries": "Salarios (repartidos)"
     },
     "templates": {
       "createBtn": "Nueva Plantilla",
@@ -458,6 +504,60 @@
       "exportExcelTooltipAll": "Descargar todos los registros como Excel (.xlsx)",
       "exportCsvTooltipAll": "Descargar todos los registros como CSV",
       "exportPdfTooltipAll": "Descargar todos los registros como PDF"
+    },
+    "rules": {
+      "title": "Reglas",
+      "subtitle": "Filtra las órdenes o referencias por valor, vacío, cliente, trabajo o ubicación",
+      "add": "Agregar regla",
+      "empty": "Sin reglas: se incluyen todas las órdenes del período.",
+      "level": "Aplicar a",
+      "levelOrder": "Cada orden",
+      "levelGroup": "Referencia (agrupada)",
+      "field": "Campo",
+      "op": "Condición",
+      "value": "Valor",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "remove": "Quitar regla",
+      "match": "Combinar reglas",
+      "matchAll": "Todas deben cumplirse",
+      "matchAny": "Basta con una",
+      "combine": "Al agrupar por referencia, income y expense",
+      "combineSum": "Sumar las órdenes",
+      "combineSingle": "Tomar el mayor (no sumar)",
+      "combineSingleHint": "Úsalo cuando el pago/expense de la referencia está repetido en cada orden: se toma una sola vez en lugar de multiplicarlo.",
+      "commaHint": "Separa los valores con comas",
+      "ops": {
+        "lt": "menor que",
+        "lte": "menor o igual que",
+        "gt": "mayor que",
+        "gte": "mayor o igual que",
+        "eq": "igual a",
+        "ne": "distinto de",
+        "between": "entre",
+        "empty": "vacío o 0",
+        "not_empty": "con valor",
+        "in": "es uno de",
+        "contains": "contiene"
+      },
+      "fields": {
+        "income": "Ingreso",
+        "expense": "Descuento de orden",
+        "weight": "Peso",
+        "distance": "Distancia",
+        "cost": "Costo total",
+        "profit": "Resultado (ganancia)",
+        "margin": "Margen %",
+        "salaries": "Salarios (repartidos)",
+        "order_count": "Cantidad de órdenes",
+        "customer_factory": "Cliente (fábrica)",
+        "job": "Trabajo",
+        "state_usa": "Estado / ubicación",
+        "address": "Dirección"
+      },
+      "compareWith": "Comparar con",
+      "againstValue": "Valor",
+      "againstField": "Otro campo"
     }
   },
   "filters": {
@@ -593,7 +693,6 @@
     "assignTools": "Asignar Herramientas",
     "trackOrder": "Rastrear Orden",
     "viewEvidence": "Ver Fotos de Evidencia"
-
   },
   "costFuels": {
     "title": "Costos de Combustible",
@@ -1380,7 +1479,7 @@
       "ordersCount": "{{count}} orden(es) asignada(s)"
     }
   },
-"summaryCostTable": {
+  "summaryCostTable": {
     "loading": "Cargando datos...",
     "copyToClipboard": "Copiar al portapapeles",
     "copied": "¡Copiado!",
@@ -1517,7 +1616,8 @@
       "next": "Siguiente →",
       "page": "Página {{page}}",
       "rowsPerPage": "Registros por página:"
-    }
+    },
+    "create": "Crear costo extra"
   },
   "extraCostTable": {
     "columns": {
@@ -1529,8 +1629,8 @@
       "date": "Fecha",
       "orderStatus": "Estado de Orden",
       "location": "Ubicación",
-      "client":"Nombre cliente",
-      "week":"Semana"
+      "client": "Nombre cliente",
+      "week": "Semana"
     },
     "loading": "Cargando costos extra...",
     "empty": {
@@ -1564,10 +1664,10 @@
       "additionalInfo": "Información Adicional",
       "payStatus": "Estado de Pago",
       "dispatchTicket": "Ticket de Despacho",
-      "client":"Nombre cliente",
-      "week":"Semana",
+      "client": "Nombre cliente",
+      "week": "Semana",
       "receiptImage": "Imagen del Recibo",
-      "phone":"Teléfono"
+      "phone": "Teléfono"
     },
     "footer": {
       "total": "Total: {{count}} costos extra | Seleccionados: {{selected}}",
@@ -1586,7 +1686,10 @@
     "tooltipGlobalDesc": "Busca en todo el historial de la empresa — puede incluir órdenes de otras semanas.",
     "searchResultInfo": "Resultados para <1>{{ref}}</1> — {{count}} órdenes",
     "searchResultInfoWeek": "{{ref}} · S{{week}} {{year}} · {{count}} refs",
-    "searchResultInfoGlobal": "{{ref}} · Historial completo · {{count}} refs"
+    "searchResultInfoGlobal": "{{ref}} · Historial completo · {{count}} refs",
+    "sectionPeriod": "Período",
+    "sectionSearch": "Búsqueda",
+    "sectionActions": "Acciones"
   },
   "financialTable": {
     "columns": {
@@ -2272,20 +2375,20 @@
       "convertError": "Error al convertir el tipo de operador"
     },
     "inviteLink": {
-    "title": "Generar Enlace de Invitación",
-    "subtitle": "Comparte este enlace para que un nuevo operador pueda registrarse",
-    "description": "El enlace generado permite que un nuevo operador se registre por su cuenta. Expira en 24 horas y solo puede usarse una vez.",
-    "generate": "Generar Enlace",
-    "regenerate": "Generar Nuevo Enlace",
-    "generating": "Generando...",
-    "registrationLink": "Enlace de Registro",
-    "expiresIn": "Expira en",
-    "copy": "Copiar",
-    "copied": "¡Copiado!",
-    "showToken": "Ver token",
-    "close": "Cerrar",
-    "error": "Error al generar el enlace"
-  },
+      "title": "Generar Enlace de Invitación",
+      "subtitle": "Comparte este enlace para que un nuevo operador pueda registrarse",
+      "description": "El enlace generado permite que un nuevo operador se registre por su cuenta. Expira en 24 horas y solo puede usarse una vez.",
+      "generate": "Generar Enlace",
+      "regenerate": "Generar Nuevo Enlace",
+      "generating": "Generando...",
+      "registrationLink": "Enlace de Registro",
+      "expiresIn": "Expira en",
+      "copy": "Copiar",
+      "copied": "¡Copiado!",
+      "showToken": "Ver token",
+      "close": "Cerrar",
+      "error": "Error al generar el enlace"
+    },
     "header": {
       "inviteLinkButton": "Invitar Operador",
       "title": "Directorio de Operadores",
@@ -2781,37 +2884,341 @@
     "describePlaceholder": "Notas (opcional)"
   },
   "loanPayments": {
-  "title": "Historial de pagos",
-  "noDescription": "Sin descripción",
-  "close": "Cerrar",
-  "empty": "Este préstamo aún no tiene pagos registrados.",
-  "summary": {
-    "total": "Total préstamo",
-    "paid": "Total pagado",
-    "remaining": "Pendiente",
-    "payments": "Pagos",
-    "recovery": "Tasa de recuperación"
+    "title": "Historial de pagos",
+    "noDescription": "Sin descripción",
+    "close": "Cerrar",
+    "empty": "Este préstamo aún no tiene pagos registrados.",
+    "summary": {
+      "total": "Total préstamo",
+      "paid": "Total pagado",
+      "remaining": "Pendiente",
+      "payments": "Pagos",
+      "recovery": "Tasa de recuperación"
+    },
+    "table": {
+      "date": "Fecha",
+      "amount": "Monto",
+      "method": "Método",
+      "by": "Registrado por",
+      "remaining": "Pendiente después",
+      "notes": "Notas",
+      "latest": "Último"
+    }
   },
-  "table": {
-    "date": "Fecha",
-    "amount": "Monto",
-    "method": "Método",
-    "by": "Registrado por",
-    "remaining": "Pendiente después",
-    "notes": "Notas",
-    "latest": "Último"
+  "tracking": {
+    "title": "Rastreo en Vivo",
+    "activeOperators": "activo(s)",
+    "lastRefresh": "Actualizado",
+    "refresh": "Actualizar",
+    "noActiveTracking": "Sin rastreo activo para esta orden",
+    "noActiveTrackingHint": "El operador debe compartir su ubicación desde la app móvil",
+    "noSignal": "Sin señal (>30s)",
+    "active": "Activo",
+    "disabledFinished": "Esta orden está finalizada — el rastreo no está disponible",
+    "disabledInactive": "Esta orden está inactiva — el rastreo no está disponible"
+  },
+  "pettyCash": {
+    "title": "Caja Menor",
+    "subtitle": "Una caja por titular y semana (lunes a domingo). El saldo solo cambia con movimientos.",
+    "createFund": "Crear caja",
+    "createOperatorFund": "Crear caja para operador",
+    "empty": "No hay cajas para estos filtros",
+    "total": "Total",
+    "debt": "Debe",
+    "debtLong": "Saldo negativo: el titular debe a la empresa",
+    "closedNotice": "Caja cerrada: solo lectura.",
+    "noMovements": "Sin movimientos",
+    "reversed": "Anulado",
+    "saved": "Movimiento registrado",
+    "filters": {
+      "week": "Semana (cualquier día)",
+      "status": "Estado",
+      "holder": "Tipo de titular",
+      "all": "Todos"
+    },
+    "status": {
+      "active": "Activa",
+      "closed": "Cerrada"
+    },
+    "holder": {
+      "user": "Administrador",
+      "operator": "Operador"
+    },
+    "fields": {
+      "holder": "Titular",
+      "week": "Semana",
+      "balance": "Saldo",
+      "amount": "Monto",
+      "date": "Fecha",
+      "type": "Tipo",
+      "description": "Descripción",
+      "operator": "Operador",
+      "category": "Categoría",
+      "truck": "Camión",
+      "order": "Orden (opcional)",
+      "receipt": "Recibo (imagen)",
+      "direction": "Dirección"
+    },
+    "direction": {
+      "in": "Suma (+)",
+      "out": "Resta (−)"
+    },
+    "common": {
+      "confirm": "Confirmar"
+    },
+    "actions": {
+      "deposit": "Entregar dinero",
+      "expense": "Registrar gasto",
+      "return": "Devolver sobrante",
+      "transfer": "Transferir a operador",
+      "adjust": "Ajustar"
+    },
+    "type": {
+      "fund_in": "Entrega de dinero",
+      "expense": "Gasto",
+      "return": "Devolución",
+      "transfer_out": "Transferencia enviada",
+      "transfer_in": "Transferencia recibida",
+      "carry_over": "Saldo anterior",
+      "adjustment": "Ajuste",
+      "reversal": "Anulación"
+    },
+    "category": {
+      "fuel": "Combustible",
+      "extra_cost": "Costo extra",
+      "payroll_advance": "Avance de nómina",
+      "per_diem": "Viáticos",
+      "loan": "Préstamo",
+      "other": "Otro"
+    },
+    "open": {
+      "title": "Crear caja",
+      "submit": "Crear",
+      "holder": "Titular",
+      "self": "Mi caja",
+      "operator": "Caja de un operador",
+      "admin": "Caja de otro administrador",
+      "initial": "Monto inicial (opcional)",
+      "initialOperatorHint": "Se descuenta de tu caja (puede quedar en negativo).",
+      "initialAdminHint": "Entra como entrega de dinero; no se descuenta de tu caja.",
+      "selfHint": "Se abre tu caja de la semana. Para sumar dinero usa «Entregar dinero».",
+      "day": "Día de la semana",
+      "dayHint": "Vacío = semana actual",
+      "created": "Caja creada",
+      "existed": "La caja ya existía esta semana; no se movió dinero",
+      "initialSelfHint": "Entra como entrega de dinero a tu caja.",
+      "depositFailed": "La caja se creó, pero no se pudo registrar el monto inicial: {{error}}. Usa «Entregar dinero» desde el detalle de la caja."
+    },
+    "return": {
+      "to": "¿A quién se lo devuelves?",
+      "adminHint": "Sin destinatario, el dinero sale del sistema (vuelve a la empresa).",
+      "operatorHint": "El dinero pasa a la caja del administrador elegido.",
+      "company": "A la empresa (sin caja destino)",
+      "default": "Administrador que creó la caja"
+    },
+    "transfer": {
+      "hint": "Si el operador no tiene caja esta semana, se crea automáticamente."
+    },
+    "expense": {
+      "loanHint": "Crea un préstamo al operador por este monto y lo descuenta de la caja.",
+      "advanceHint": "Para descontarlo de un pago de nómina, regístralo desde Nómina."
+    },
+    "reverse": {
+      "title": "Anular movimiento",
+      "action": "Anular",
+      "confirm": "Anular",
+      "done": "Movimiento anulado",
+      "warning": "Se creará un movimiento inverso. Si es una transferencia o devolución se anulan ambos lados."
+    },
+    "payroll": {
+      "advance": "Avance de caja menor",
+      "advances": "Avances de caja menor",
+      "manual": "Gasto manual",
+      "add": "Registrar avance",
+      "noFund": "No tienes una caja activa esta semana. Créala en Caja Menor.",
+      "goFund": "Ir a Caja Menor",
+      "saveFirst": "Se creará el borrador del pago para vincular el avance.",
+      "registered": "Avance registrado y sumado al descuento",
+      "amountHint": "Se descuenta de tu caja y se suma al gasto del pago.",
+      "title": "Avance de nómina",
+      "readOnly": "Para quitar un avance, anúlalo en Caja Menor.",
+      "noOperator": "No se pudo identificar al operador",
+      "exceeds": "El avance supera el neto disponible de este pago; el pago quedaría negativo."
+    },
+    "order": {
+      "search": "Buscar orden por referencia, cliente…",
+      "none": "Sin resultados"
+    },
+    "receipt": {
+      "upload": "Subir imagen del recibo",
+      "hint": "Haz clic o arrastra una imagen aquí",
+      "change": "Cambiar imagen"
+    },
+    "kpi": {
+      "funds": "Cajas",
+      "balance": "Saldo total",
+      "debt": "En deuda"
+    }
+  },
+  "weeklyReport": {
+    "title": "Informe semanal de operadores",
+    "subtitle": "Órdenes en las que trabajó cada operador, por día de la semana",
+    "week": "Semana",
+    "search": "Operador",
+    "searchPlaceholder": "Buscar por nombre o código…",
+    "operators": "Operadores",
+    "assignments": "Asignaciones",
+    "operator": "Operador",
+    "total": "Total",
+    "empty": "Ningún operador trabajó en esta semana",
+    "goPayroll": "Ir a Nómina"
+  },
+  "lowMargin": {
+    "tabs": {
+      "summary": "Resumen",
+      "lowMargin": "Márgenes bajos"
+    },
+    "scope": {
+      "label": "Alcance",
+      "week": "Semana",
+      "global": "Global",
+      "from": "Desde semana",
+      "to": "Hasta semana",
+      "period": "Período"
+    },
+    "groupBy": {
+      "label": "Agrupar",
+      "reference": "Por referencia",
+      "order": "Por orden"
+    },
+    "threshold": "Margen menor a {{value}}%",
+    "searchPlaceholder": "Buscar referencia o cliente…",
+    "refresh": "Recalcular",
+    "sort": {
+      "label": "Ordenar por",
+      "margin": "Peor margen",
+      "profit": "Mayor pérdida",
+      "income": "Mayor ingreso",
+      "cost": "Mayor costo"
+    },
+    "calculating": "Repartiendo salarios de operadores por peso de orden… {{done}} / {{total}}. Las cifras son provisionales hasta terminar.",
+    "failed": "No se pudieron leer los operadores de {{count}} orden(es); se usa el salario que reporta el sistema para ellas, así que el reparto puede variar.",
+    "kpi": {
+      "atRisk": "Órdenes en riesgo",
+      "losses": "Con pérdida",
+      "income": "Ingreso en riesgo",
+      "avgMargin": "Margen promedio"
+    },
+    "col": {
+      "reference": "Referencia",
+      "income": "Ingreso",
+      "cost": "Costo",
+      "result": "Resultado",
+      "margin": "Margen"
+    },
+    "cost": {
+      "salaries": "Salarios (repartidos)",
+      "expense": "Gastos",
+      "fuel": "Gasolina",
+      "work": "Costos extra",
+      "bonus": "Bonos"
+    },
+    "ofIncome": "del ingreso",
+    "noIncome": "Sin ingreso",
+    "noWeight": "Una orden no tiene peso: el salario se repartió en partes iguales",
+    "orders": "{{count}} orden(es)",
+    "ordersOfRef": "Órdenes de la referencia (peor primero)",
+    "viewOperators": "Ver operadores",
+    "empty": "Ninguna orden con margen menor a {{value}}%",
+    "period": {
+      "month": "Mes",
+      "semester": "Semestre",
+      "year": "Año",
+      "range": "Rango de fechas",
+      "s1": "1er semestre (ene–jun)",
+      "s2": "2do semestre (jul–dic)"
+    },
+    "invalidRange": "Selecciona un rango de fechas válido (la fecha inicial no puede ser posterior a la final).",
+    "fallbackNote": "Cálculo en el navegador: el servidor aún no ofrece el endpoint de márgenes bajos.",
+    "pageOf": "Página {{page}} de {{last}} · {{count}} resultados",
+    "serverFailed": "El servidor respondió con error ({{status}}) al calcular los márgenes. Se muestra el cálculo del navegador, que puede diferir ligeramente. Usa «Recalcular» para reintentar con el servidor.",
+    "income": {
+      "label": "Ingresos",
+      "all": "Todas",
+      "with": "Con ingreso",
+      "without": "Sin ingreso"
+    }
+  },
+  "assistant": {
+    "title": "Asistente IA",
+    "subtitle": "Pregunta sobre tus órdenes, operadores y statements. Solo lectura.",
+    "placeholder": "Escribe tu pregunta...",
+    "send": "Enviar",
+    "thinking": "Analizando datos...",
+    "emptyTitle": "¿En qué te ayudo?",
+    "suggestionsTitle": "Prueba con alguna de estas preguntas:",
+    "suggestions": [
+      "¿Cuánto facturamos este mes y cuál fue el margen?",
+      "Resume las órdenes de los últimos 3 meses por mes",
+      "¿Qué operadores trabajaron más horas la semana pasada?",
+      "Muéstrame los statements de la semana 42 agrupados por shipper",
+      "¿Cuáles son los 10 clientes con más ingresos este año?"
+    ],
+    "exportExcel": "Exportar Excel",
+    "you": "Tú",
+    "assistantLabel": "Asistente",
+    "error": "No se pudo obtener respuesta del asistente.",
+    "adminOnly": "El asistente solo está disponible para administradores.",
+    "disclaimer": "Las respuestas se generan con IA a partir de tus datos; verifica las cifras importantes.",
+    "rateLimited": "Has hecho demasiadas preguntas seguidas. Espera un minuto e inténtalo de nuevo.",
+    "tabChat": "Chat",
+    "tabReports": "Mis informes",
+    "toggleHistory": "Mostrar/ocultar historial",
+    "noConversations": "Aún no hay conversaciones.",
+    "untitled": "Sin título",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "retry": "Reintentar",
+    "deleteConversationTitle": "Eliminar conversación",
+    "deleteConversationText": "¿Eliminar la conversación \"{{title}}\"? Esta acción no se puede deshacer.",
+    "saveAsReport": "Guardar como informe",
+    "saveReportTitle": "Guardar como informe",
+    "reportName": "Nombre del informe",
+    "reportSaved": "Informe guardado",
+    "noReports": "No tienes informes guardados. Guarda una pregunta desde el chat.",
+    "runReport": "Ejecutar",
+    "deleteReportTitle": "Eliminar informe",
+    "deleteReportText": "¿Eliminar el informe \"{{name}}\"? Esta acción no se puede deshacer.",
+    "exportPdf": "Exportar PDF",
+    "exportPdfError": "No se pudo generar el PDF.",
+    "kpiTitle": "Indicadores",
+    "chartInvalid": "No se pudo mostrar este gráfico: datos vacíos o con formato no válido.",
+    "forbidden": "No tienes permiso para usar el asistente o tu suscripción no está activa.",
+    "notFound": "No se encontró el recurso solicitado.",
+    "serverError": "Error del servidor. Inténtalo de nuevo más tarde.",
+    "clear": "Nueva conversación",
+    "scheduleButton": "Programar envío",
+    "scheduleTitle": "Programar envío por email",
+    "scheduleEmailNote": "El informe se enviará únicamente a tu correo electrónico.",
+    "scheduleFrequency": "Frecuencia",
+    "scheduleDaily": "Diaria",
+    "scheduleWeekly": "Semanal",
+    "scheduleMonthly": "Mensual",
+    "scheduleWeekday": "Día de la semana",
+    "scheduleDayOfMonth": "Día del mes",
+    "scheduleHour": "Hora",
+    "scheduleTimezone": "Zona horaria: {{timezone}}",
+    "scheduleActive": "Activado",
+    "schedulePaused": "Pausado",
+    "scheduleDescDaily": "Cada día a las {{hour}}",
+    "scheduleDescWeekly": "Cada {{day}} a las {{hour}}",
+    "scheduleDescMonthly": "El día {{day}} de cada mes a las {{hour}}",
+    "scheduleNext": "Próximo envío: {{date}}",
+    "scheduleLast": "Último envío: {{date}}",
+    "scheduleLastError": "Error en el último envío: {{error}}",
+    "scheduleRemove": "Quitar programación",
+    "scheduleRemoveTitle": "Quitar programación",
+    "scheduleRemoveText": "¿Quitar la programación de envío del informe \"{{name}}\"?"
   }
-},
-"tracking": {
-  "title": "Rastreo en Vivo",
-  "activeOperators": "activo(s)",
-  "lastRefresh": "Actualizado",
-  "refresh": "Actualizar",
-  "noActiveTracking": "Sin rastreo activo para esta orden",
-  "noActiveTrackingHint": "El operador debe compartir su ubicación desde la app móvil",
-  "noSignal": "Sin señal (>30s)",
-  "active": "Activo",
-  "disabledFinished": "Esta orden está finalizada — el rastreo no está disponible",
-  "disabledInactive": "Esta orden está inactiva — el rastreo no está disponible"
-}
 }
