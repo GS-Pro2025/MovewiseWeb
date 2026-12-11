@@ -28,7 +28,15 @@ export interface AssistantChartBlock {
   data: Record<string, string | number>[];
 }
 
+export interface AssistantHeaderBlock {
+  type: 'header';
+  title: string;
+  start_date: string | null;
+  end_date: string | null;
+}
+
 export type AssistantBlock =
+  | AssistantHeaderBlock
   | AssistantTextBlock
   | AssistantTableBlock
   | AssistantKpiBlock

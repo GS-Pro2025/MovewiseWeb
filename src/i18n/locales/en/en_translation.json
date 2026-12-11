@@ -3141,6 +3141,8 @@
   "assistant": {
     "greeting": "Hi, {{name}}!",
     "title": "AI Assistant",
+    "range": "Range",
+    "reportFallbackTitle": "Assistant report",
     "subtitle": "Ask about your orders, operators and statements. Read-only.",
     "placeholder": "Type your question...",
     "send": "Send",

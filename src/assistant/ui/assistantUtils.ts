@@ -1,4 +1,4 @@
-import type { AssistantCell, AssistantChartBlock } from '../domain/AssistantModels';
+import type { AssistantBlock, AssistantCell, AssistantChartBlock, AssistantHeaderBlock } from '../domain/AssistantModels';
 
 export const safeFileName = (title: string) =>
   (title || 'asistente').replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'asistente';
@@ -96,3 +96,25 @@ export function formatDateTime(iso: string | null | undefined, locale: string): 
 
 export const initialsOf = (first?: string, last?: string) =>
   `${(first ?? '').trim().charAt(0)}${(last ?? '').trim().charAt(0)}`.toUpperCase();
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+/** "YYYY-MM-DD" -> "dd/mm/yyyy" (cadena vacía si no es válida). */
+export const formatIsoDate = (iso: string | null | undefined): string => {
+  const m = typeof iso === 'string' ? ISO_DATE.exec(iso) : null;
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+
+/** "dd/mm/yyyy - dd/mm/yyyy" o cadena vacía si el bloque no tiene fechas. */
+export const headerRangeText = (h: AssistantHeaderBlock | null | undefined): string => {
+  if (!h) return '';
+  const a = formatIsoDate(h.start_date);
+  const b = formatIsoDate(h.end_date);
+  if (a && b) return `${a} - ${b}`;
+  return a || b;
+};
+
+export const findHeaderBlock = (blocks: AssistantBlock[]): AssistantHeaderBlock | null => {
+  const h = blocks.find((b) => b && b.type === 'header') as AssistantHeaderBlock | undefined;
+  return h && typeof h.title === 'string' ? h : null;
+};

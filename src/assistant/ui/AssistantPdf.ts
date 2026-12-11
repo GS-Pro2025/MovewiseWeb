@@ -1,8 +1,13 @@
 import type { AssistantBlock, AssistantChartBlock } from '../domain/AssistantModels';
+import { drawPdfHeader, type ExportCompany } from '../../utils/export/companyHeader';
 import { chartRows, isValidChart, safeFileName } from './assistantUtils';
 
 export interface AssistantPdfOptions {
   title: string;
+  /** Subtítulo (rango); si falta, fecha de generación. */
+  subtitle?: string;
+  company?: ExportCompany | null;
+  licenseLabel?: string;
   locale: string;
   /** Contenedor DOM donde están renderizados los bloques (para capturar gráficos como imagen). */
   container: HTMLElement | null;
@@ -64,12 +69,15 @@ export async function exportAssistantPdf(blocks: AssistantBlock[], opts: Assista
     import('jspdf'),
     import('jspdf-autotable'),
   ]);
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  // Unidades en mm (drawPdfHeader trabaja en mm); PT convierte las medidas de maquetación originales (pt).
+  const PT = 25.4 / 72;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 40;
+  const margin = 10;
   const contentW = pageW - margin * 2;
-  let y = margin;
+  const subtitle = opts.subtitle || new Date().toLocaleString(opts.locale);
+  let y = drawPdfHeader(doc, opts.company, opts.title, subtitle, opts.licenseLabel) + 3;
 
   const lastY = () => (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y;
   const ensure = (h: number) => {
@@ -78,32 +86,22 @@ export async function exportAssistantPdf(blocks: AssistantBlock[], opts: Assista
       y = margin;
     }
   };
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(...NAVY);
-  const titleLines = doc.splitTextToSize(opts.title, contentW) as string[];
-  doc.text(titleLines, margin, y + 14);
-  y += titleLines.length * 20 + 4;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(110);
-  doc.text(new Date().toLocaleString(opts.locale), margin, y + 6);
-  y += 24;
   doc.setTextColor(30);
 
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i];
-    if (block.type === 'text') {
+    if (block.type === 'header') {
+      continue;
+    } else if (block.type === 'text') {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       const lines = doc.splitTextToSize(block.content, contentW) as string[];
       for (const line of lines) {
-        ensure(14);
-        doc.text(line, margin, y + 10);
-        y += 14;
+        ensure(14 * PT);
+        doc.text(line, margin, y + 10 * PT);
+        y += 14 * PT;
       }
-      y += 8;
+      y += 8 * PT;
     } else if (block.type === 'kpi') {
       autoTable(doc, {
         startY: y,
@@ -114,14 +112,14 @@ export async function exportAssistantPdf(blocks: AssistantBlock[], opts: Assista
         headStyles: { fillColor: NAVY },
         columnStyles: { 1: { halign: 'right' } },
       });
-      y = lastY() + 14;
+      y = lastY() + 14 * PT;
     } else if (block.type === 'table') {
       if (block.title) {
-        ensure(24);
+        ensure(24 * PT);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(11);
-        doc.text(block.title, margin, y + 10);
-        y += 16;
+        doc.text(block.title, margin, y + 10 * PT);
+        y += 16 * PT;
       }
       autoTable(doc, {
         startY: y,
@@ -131,22 +129,22 @@ export async function exportAssistantPdf(blocks: AssistantBlock[], opts: Assista
         styles: { fontSize: 8 },
         headStyles: { fillColor: NAVY },
       });
-      y = lastY() + 14;
+      y = lastY() + 14 * PT;
     } else if (block.type === 'chart') {
       if (block.title) {
-        ensure(24);
+        ensure(24 * PT);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(11);
-        doc.text(block.title, margin, y + 10);
-        y += 16;
+        doc.text(block.title, margin, y + 10 * PT);
+        y += 16 * PT;
       }
       const img = isValidChart(block) ? await chartToPng(opts.container, i) : null;
       if (img) {
-        const w = Math.min(contentW, img.width);
+        const w = Math.min(contentW, img.width * PT);
         const h = (img.height / img.width) * w;
         ensure(h);
         doc.addImage(img.dataUrl, 'PNG', margin, y, w, h);
-        y += h + 14;
+        y += h + 14 * PT;
       } else if (isValidChart(block)) {
         const t = chartFallbackTable(block);
         autoTable(doc, {
@@ -157,7 +155,7 @@ export async function exportAssistantPdf(blocks: AssistantBlock[], opts: Assista
           styles: { fontSize: 8 },
           headStyles: { fillColor: NAVY },
         });
-        y = lastY() + 14;
+        y = lastY() + 14 * PT;
       }
     }
   }
