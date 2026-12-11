@@ -99,4 +99,5 @@ export interface AssistantUiMessage {
   text?: string;
   blocks?: AssistantBlock[];
   error?: boolean;
+  createdAt?: string;
 }

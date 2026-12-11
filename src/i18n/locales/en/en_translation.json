@@ -3139,6 +3139,7 @@
     }
   },
   "assistant": {
+    "greeting": "Hi, {{name}}!",
     "title": "AI Assistant",
     "subtitle": "Ask about your orders, operators and statements. Read-only.",
     "placeholder": "Type your question...",

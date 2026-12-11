@@ -59,9 +59,16 @@ const ConversationList: React.FC<Props> = ({
   };
 
   return (
-    <Paper variant="outlined" sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <Paper variant="outlined" sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', borderRadius: 3 }}>
       <Box p={1}>
-        <Button fullWidth variant="contained" size="small" startIcon={<AddIcon />} onClick={onNew}>
+        <Button
+          fullWidth
+          variant="contained"
+          size="small"
+          startIcon={<AddIcon />}
+          onClick={onNew}
+          sx={{ bgcolor: '#0B2863', textTransform: 'none', borderRadius: 2, boxShadow: 'none', '&:hover': { bgcolor: '#0a2252' } }}
+        >
           {t('assistant.clear')}
         </Button>
       </Box>
@@ -86,13 +93,20 @@ const ConversationList: React.FC<Props> = ({
             {t('assistant.noConversations')}
           </Box>
         )}
-        <List dense disablePadding>
+        <List dense disablePadding sx={{ pb: 1 }}>
           {conversations.map((c) => (
             <ListItemButton
               key={c.id}
               selected={String(c.id) === activeId}
               onClick={() => onSelect(String(c.id))}
-              sx={{ pr: 1 }}
+              sx={{
+                pr: 1,
+                mx: 0.75,
+                my: 0.25,
+                borderRadius: 2,
+                '&.Mui-selected': { bgcolor: 'rgba(11,40,99,.09)' },
+                '&.Mui-selected:hover': { bgcolor: 'rgba(11,40,99,.14)' },
+              }}
             >
               <ListItemText
                 primary={c.title || t('assistant.untitled')}
