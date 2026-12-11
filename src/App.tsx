@@ -31,6 +31,7 @@ import StatementPage from './statement/ui/StatementPage';
 import MyCompanyPage from './myCompanyPage/ui/MyCompanyPage';
 import TrucksPage from './Truck/ui/TrucksPage';
 import ReportsPage from './reports/ui/ReportsPage';
+import AssistantPage from './assistant/ui/AssistantPage';
 import { OperatorsAlertProvider } from './operators/ui/components/context/Operatorsalertcontext'; 
 
 const App = () => {
@@ -123,6 +124,8 @@ const App = () => {
           <Route path="operator-loans"                   element={<LoansSummary />} />
           <Route path="trucks"                           element={<TrucksPage />} />
           <Route path="reports"                          element={<ReportsPage />} />
+          <Route path="assistant"                      element={<AssistantPage />} />
+          <Route path="assistant/:conversationId"        element={<AssistantPage />} />
         </Route>
 
         <Route
