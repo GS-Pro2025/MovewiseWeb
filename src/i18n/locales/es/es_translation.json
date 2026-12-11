@@ -3150,6 +3150,7 @@
     }
   },
   "assistant": {
+    "greeting": "¡Hola, {{name}}!",
     "title": "Asistente IA",
     "subtitle": "Pregunta sobre tus órdenes, operadores y statements. Solo lectura.",
     "placeholder": "Escribe tu pregunta...",

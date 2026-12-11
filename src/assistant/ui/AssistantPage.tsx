@@ -6,14 +6,13 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   IconButton,
+  InputBase,
   Paper,
   Snackbar,
   Tab,
   Tabs,
-  TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -22,6 +21,8 @@ import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import MenuIcon from '@mui/icons-material/Menu';
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import { decodeJWTAsync } from '../../service/tokenDecoder';
+import { fetchUserProfile } from '../../service/userService';
+import type { UserProfile } from '../../models/UserModels';
 import {
   AssistantHttpError,
   getConversation,
@@ -33,13 +34,16 @@ import AssistantBlocks from './AssistantBlocks';
 import ConversationList from './ConversationList';
 import ReportsPanel from './ReportsPanel';
 import { SaveReportDialog } from './AssistantDialogs';
-import { assistantErrorMessage } from './assistantUtils';
+import { assistantErrorMessage, initialsOf } from './assistantUtils';
+import { AiAvatar, TypingDots, UserAvatar } from './ChatParts';
+
+const BRAND = '#0B2863';
 
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const NARROW_QUERY = '(max-width: 899px)';
 
 const AssistantPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { conversationId } = useParams<{ conversationId?: string }>();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -59,12 +63,15 @@ const AssistantPage: React.FC = () => {
   const skipLoadRef = useRef<string | null>(null);
   const tRef = useRef(t);
   tRef.current = t;
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    decodeJWTAsync(Cookies.get('authToken') ?? '').then((payload) =>
-      setIsAdmin(payload?.is_admin === true),
-    );
+    decodeJWTAsync(Cookies.get('authToken') ?? '').then((payload) => {
+      setIsAdmin(payload?.is_admin === true);
+      const personId = Number(payload?.person_id);
+      if (personId) fetchUserProfile(personId).then(setProfile).catch(() => setProfile(null));
+    });
     return () => abortRef.current?.abort();
   }, []);
 
@@ -109,6 +116,7 @@ const AssistantPage: React.FC = () => {
             role: m.role,
             text: m.role === 'user' ? m.content ?? '' : undefined,
             blocks: m.role === 'assistant' ? m.blocks ?? [] : undefined,
+            createdAt: m.created_at,
           })),
         ),
       )
@@ -131,7 +139,7 @@ const AssistantPage: React.FC = () => {
     const question = text.trim();
     if (!question || loading || loadingConversation) return;
 
-    setMessages((prev) => [...prev, { id: newId(), role: 'user', text: question }]);
+    setMessages((prev) => [...prev, { id: newId(), role: 'user', text: question, createdAt: new Date().toISOString() }]);
     setInput('');
     setLoading(true);
     setConversationError(null);
@@ -140,7 +148,7 @@ const AssistantPage: React.FC = () => {
     abortRef.current = controller;
     try {
       const res = await sendAssistantChat(question, conversationId, controller.signal);
-      setMessages((prev) => [...prev, { id: String(res.message_id), role: 'assistant', blocks: res.blocks }]);
+      setMessages((prev) => [...prev, { id: String(res.message_id), role: 'assistant', blocks: res.blocks, createdAt: new Date().toISOString() }]);
       if (!conversationId) {
         skipLoadRef.current = String(res.conversation_id);
         navigate(`/app/assistant/${res.conversation_id}`);
@@ -157,7 +165,7 @@ const AssistantPage: React.FC = () => {
       }
       setMessages((prev) => [
         ...prev,
-        { id: newId(), role: 'assistant', error: true, blocks: [{ type: 'text', content: detail }] },
+        { id: newId(), role: 'assistant', error: true, createdAt: new Date().toISOString(), blocks: [{ type: 'text', content: detail }] },
       ]);
     } finally {
       if (abortRef.current === controller) {
@@ -205,6 +213,8 @@ const AssistantPage: React.FC = () => {
     );
   }
 
+  const initials = initialsOf(profile?.person?.first_name, profile?.person?.last_name);
+  const userName = profile?.person?.first_name?.trim() ?? '';
   const suggestions = t('assistant.suggestions', { returnObjects: true }) as unknown;
   const suggestionList = Array.isArray(suggestions) ? (suggestions as string[]) : [];
 
@@ -265,7 +275,10 @@ const AssistantPage: React.FC = () => {
             <ReportsPanel />
           ) : (
             <>
-              <Paper variant="outlined" sx={{ flex: 1, overflowY: 'auto', p: 2, bgcolor: '#f8f9fc' }}>
+              <Paper
+                variant="outlined"
+                sx={{ flex: 1, overflowY: 'auto', px: { xs: 1.5, md: 3 }, py: 2, bgcolor: '#f8f9fc', borderRadius: 3 }}
+              >
                 {loadingConversation ? (
                   <Box display="flex" justifyContent="center" py={6}>
                     <CircularProgress />
@@ -282,71 +295,134 @@ const AssistantPage: React.FC = () => {
                     {conversationError}
                   </Alert>
                 ) : messages.length === 0 && !loading ? (
-                  <Box textAlign="center" py={6}>
-                    <Typography variant="h6" gutterBottom>
+                  <Box textAlign="center" py={{ xs: 3, md: 6 }} maxWidth={720} mx="auto">
+                    <Box display="flex" justifyContent="center" mb={2}>
+                      <AiAvatar size={88} />
+                    </Box>
+                    <Typography variant="h5" fontWeight={700} sx={{ color: BRAND }} gutterBottom>
+                      {userName ? t('assistant.greeting', { name: userName }) : t('assistant.emptyTitle')}
+                    </Typography>
+                    <Typography variant="body1" fontWeight={500} gutterBottom>
                       {t('assistant.emptyTitle')}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" mb={2}>
+                    <Typography variant="body2" color="text.secondary" mb={3}>
                       {t('assistant.suggestionsTitle')}
                     </Typography>
-                    <Box display="flex" flexWrap="wrap" gap={1} justifyContent="center">
+                    <Box display="grid" gap={1.5} sx={{ gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' } }}>
                       {suggestionList.map((s) => (
-                        <Chip key={s} label={s} onClick={() => void send(s)} variant="outlined" clickable />
+                        <Paper
+                          key={s}
+                          variant="outlined"
+                          component="button"
+                          type="button"
+                          onClick={() => void send(s)}
+                          sx={{
+                            p: 1.5,
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            font: 'inherit',
+                            fontSize: 14,
+                            color: 'text.primary',
+                            bgcolor: '#fff',
+                            borderRadius: 2,
+                            transition: 'border-color .15s, box-shadow .15s',
+                            '&:hover, &:focus-visible': {
+                              borderColor: BRAND,
+                              boxShadow: '0 2px 8px rgba(11,40,99,.12)',
+                              outline: 'none',
+                            },
+                          }}
+                        >
+                          {s}
+                        </Paper>
                       ))}
                     </Box>
                   </Box>
                 ) : (
-                  <Box display="flex" flexDirection="column" gap={2}>
+                  <Box display="flex" flexDirection="column" gap={2.5} maxWidth={900} mx="auto">
                     {messages.map((m, idx) => {
                       const question = [...messages.slice(0, idx)].reverse().find((x) => x.role === 'user')?.text;
+                      const isUser = m.role === 'user';
+                      const time = m.createdAt
+                        ? new Date(m.createdAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
+                        : '';
                       return (
-                        <Box key={m.id} display="flex" justifyContent={m.role === 'user' ? 'flex-end' : 'flex-start'}>
-                          <Paper
-                            elevation={0}
-                            sx={{
-                              p: 1.5,
-                              maxWidth: m.role === 'user' ? '75%' : '100%',
-                              width: m.role === 'user' ? 'auto' : '100%',
-                              bgcolor: m.role === 'user' ? '#0B2863' : m.error ? '#fdecea' : '#fff',
-                              color: m.role === 'user' ? '#fff' : 'inherit',
-                              border: m.role === 'user' ? 'none' : '1px solid #e0e3eb',
-                            }}
+                        <Box
+                          key={m.id}
+                          display="flex"
+                          gap={1.25}
+                          alignItems="flex-start"
+                          flexDirection={isUser ? 'row-reverse' : 'row'}
+                        >
+                          {isUser ? <UserAvatar photo={profile?.photo} initials={initials} /> : <AiAvatar />}
+                          <Box
+                            display="flex"
+                            flexDirection="column"
+                            alignItems={isUser ? 'flex-end' : 'flex-start'}
+                            minWidth={0}
+                            sx={{ maxWidth: isUser ? { xs: '82%', md: '75%' } : 'calc(100% - 52px)', width: isUser ? 'auto' : 'calc(100% - 52px)' }}
                           >
-                            <Box display="flex" alignItems="center" justifyContent="space-between" gap={1} mb={0.5}>
-                              <Typography variant="caption" sx={{ opacity: 0.7 }}>
-                                {m.role === 'user' ? t('assistant.you') : t('assistant.assistantLabel')}
+                            <Box display="flex" alignItems="center" gap={0.75} mb={0.5} px={0.5}>
+                              <Typography variant="caption" fontWeight={600} color="text.secondary">
+                                {isUser ? t('assistant.you') : t('assistant.assistantLabel')}
                               </Typography>
-                              {m.role === 'user' && m.text && (
+                              {time && (
+                                <Typography variant="caption" color="text.disabled" sx={{ fontSize: 11 }}>
+                                  {time}
+                                </Typography>
+                              )}
+                              {isUser && m.text && (
                                 <Tooltip title={t('assistant.saveAsReport')}>
                                   <IconButton
                                     size="small"
-                                    sx={{ color: '#fff', p: 0.25 }}
+                                    sx={{ p: 0.25, color: 'text.secondary' }}
                                     aria-label={t('assistant.saveAsReport')}
                                     onClick={() => setReportPrompt(m.text ?? '')}
                                   >
-                                    <BookmarkAddOutlinedIcon fontSize="small" />
+                                    <BookmarkAddOutlinedIcon sx={{ fontSize: 16 }} />
                                   </IconButton>
                                 </Tooltip>
                               )}
                             </Box>
-                            {m.role === 'user' ? (
-                              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                {m.text}
-                              </Typography>
-                            ) : (
-                              <AssistantBlocks
-                                blocks={m.blocks ?? []}
-                                pdfTitle={m.error ? undefined : question ?? t('assistant.title')}
-                              />
-                            )}
-                          </Paper>
+                            <Paper
+                              elevation={0}
+                              sx={{
+                                px: 2,
+                                py: 1.25,
+                                width: isUser ? 'auto' : '100%',
+                                maxWidth: '100%',
+                                bgcolor: isUser ? BRAND : m.error ? '#fdecea' : '#fff',
+                                color: isUser ? '#fff' : 'inherit',
+                                border: isUser ? 'none' : `1px solid ${m.error ? '#f5c6c2' : '#e0e3eb'}`,
+                                borderRadius: 3,
+                                borderTopRightRadius: isUser ? 4 : undefined,
+                                borderTopLeftRadius: isUser ? undefined : 4,
+                              }}
+                            >
+                              {isUser ? (
+                                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                  {m.text}
+                                </Typography>
+                              ) : (
+                                <AssistantBlocks
+                                  blocks={m.blocks ?? []}
+                                  pdfTitle={m.error ? undefined : question ?? t('assistant.title')}
+                                />
+                              )}
+                            </Paper>
+                          </Box>
                         </Box>
                       );
                     })}
                     {loading && (
-                      <Box display="flex" alignItems="center" gap={1} color="text.secondary">
-                        <CircularProgress size={18} />
-                        <Typography variant="body2">{t('assistant.thinking')}</Typography>
+                      <Box display="flex" gap={1.25} alignItems="flex-start" role="status" aria-label={t('assistant.thinking')}>
+                        <AiAvatar />
+                        <Paper
+                          elevation={0}
+                          sx={{ px: 2, py: 1.5, bgcolor: '#fff', border: '1px solid #e0e3eb', borderRadius: 3, borderTopLeftRadius: 4 }}
+                        >
+                          <TypingDots />
+                        </Paper>
                       </Box>
                     )}
                     <div ref={bottomRef} />
@@ -354,41 +430,58 @@ const AssistantPage: React.FC = () => {
                 )}
               </Paper>
 
-              <Box
+              <Paper
                 component="form"
-                mt={2}
-                display="flex"
-                gap={1}
+                variant="outlined"
+                sx={{
+                  mt: 1.5,
+                  pl: 2,
+                  pr: 0.75,
+                  py: 0.5,
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: 1,
+                  borderRadius: 4,
+                  bgcolor: '#fff',
+                  '&:focus-within': { borderColor: BRAND, boxShadow: '0 0 0 1px #0B2863' },
+                }}
                 onSubmit={(e: React.FormEvent) => {
                   e.preventDefault();
                   void send(input);
                 }}
               >
-                <TextField
+                <InputBase
                   fullWidth
                   multiline
-                  maxRows={4}
-                  size="small"
+                  maxRows={5}
                   value={input}
                   placeholder={t('assistant.placeholder')}
+                  inputProps={{ 'aria-label': t('assistant.placeholder') }}
                   onChange={(e) => setInput(e.target.value.slice(0, 4000))}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       void send(input);
                     }
                   }}
                   disabled={loading || loadingConversation}
+                  sx={{ py: 0.75, fontSize: 14.5 }}
                 />
                 <IconButton
                   type="submit"
-                  color="primary"
                   disabled={loading || loadingConversation || !input.trim()}
                   aria-label={t('assistant.send')}
+                  sx={{
+                    mb: 0.25,
+                    bgcolor: BRAND,
+                    color: '#fff',
+                    '&:hover': { bgcolor: '#0a2252' },
+                    '&.Mui-disabled': { bgcolor: '#e0e3eb', color: '#9aa3b8' },
+                  }}
                 >
-                  <SendIcon />
+                  <SendIcon fontSize="small" />
                 </IconButton>
-              </Box>
+              </Paper>
               <Typography variant="caption" color="text.secondary" mt={1}>
                 {t('assistant.disclaimer')}
               </Typography>

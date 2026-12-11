@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
+  IconButton,
   Paper,
   Table,
   TableBody,
@@ -12,6 +12,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip as MuiTooltip,
   Typography,
 } from '@mui/material';
 import TableChartIcon from '@mui/icons-material/TableChart';
@@ -65,26 +66,31 @@ async function exportTableToExcel(block: AssistantTableBlock) {
 const TableBlock: React.FC<{ block: AssistantTableBlock }> = ({ block }) => {
   const { t } = useTranslation();
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, overflow: 'hidden' }}>
+    <Paper variant="outlined" sx={{ p: 1.5, overflow: 'hidden', borderRadius: 2, width: '100%' }}>
       <Box display="flex" alignItems="center" justifyContent="space-between" gap={1} mb={1}>
         <Typography variant="subtitle2" fontWeight={600}>
           {block.title}
         </Typography>
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<TableChartIcon />}
-          onClick={() => void exportTableToExcel(block)}
-        >
-          {t('assistant.exportExcel')}
-        </Button>
+        <MuiTooltip title={t('assistant.exportExcel')}>
+          <IconButton
+            size="small"
+            aria-label={t('assistant.exportExcel')}
+            onClick={() => void exportTableToExcel(block)}
+            sx={{ color: 'text.secondary' }}
+          >
+            <TableChartIcon fontSize="small" />
+          </IconButton>
+        </MuiTooltip>
       </Box>
       <TableContainer sx={{ maxHeight: 420 }}>
-        <Table size="small" stickyHeader>
+        <Table size="small" stickyHeader sx={{ '& tbody tr:nth-of-type(even)': { bgcolor: '#f6f8fc' } }}>
           <TableHead>
             <TableRow>
               {block.columns.map((col, i) => (
-                <TableCell key={i} sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                <TableCell
+                  key={i}
+                  sx={{ fontWeight: 700, whiteSpace: 'nowrap', bgcolor: '#eef1f8', color: '#0B2863', borderBottom: '2px solid #d5dbea' }}
+                >
                   {col}
                 </TableCell>
               ))}
@@ -110,11 +116,15 @@ const TableBlock: React.FC<{ block: AssistantTableBlock }> = ({ block }) => {
 const KpiBlock: React.FC<{ block: AssistantKpiBlock }> = ({ block }) => (
   <Box display="grid" gap={1.5} sx={{ gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))' }}>
     {block.items.map((item, i) => (
-      <Paper key={i} variant="outlined" sx={{ p: 1.5 }}>
-        <Typography variant="caption" color="text.secondary" display="block">
+      <Paper
+        key={i}
+        variant="outlined"
+        sx={{ p: 1.5, borderRadius: 2, borderLeft: '4px solid #0B2863', bgcolor: '#fff' }}
+      >
+        <Typography variant="caption" color="text.secondary" display="block" sx={{ textTransform: 'uppercase', letterSpacing: 0.4, fontSize: 11 }}>
           {item.label}
         </Typography>
-        <Typography variant="h6" fontWeight={700} sx={{ color: '#0B2863', wordBreak: 'break-word' }}>
+        <Typography variant="h6" fontWeight={700} sx={{ color: '#0B2863', lineHeight: 1.3, wordBreak: 'break-word' }}>
           {String(item.value)}
         </Typography>
       </Paper>
@@ -128,7 +138,7 @@ const ChartBlock: React.FC<{ block: AssistantChartBlock; index: number }> = ({ b
   const rows = valid ? chartRows(block) : [];
   const first = block.series?.[0];
   return (
-    <Paper variant="outlined" sx={{ p: 1.5 }} data-chart-index={index}>
+    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2, width: '100%' }} data-chart-index={index}>
       {block.title && (
         <Typography variant="subtitle2" fontWeight={600} mb={1}>
           {block.title}
@@ -239,16 +249,20 @@ const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, pdfTitle }) =
         return null;
       })}
       {pdfTitle !== undefined && blocks.length > 0 && (
-        <Box display="flex" alignItems="center" gap={1}>
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={exporting ? <CircularProgress size={14} /> : <PictureAsPdfIcon />}
-            disabled={exporting}
-            onClick={() => void exportPdf()}
-          >
-            {t('assistant.exportPdf')}
-          </Button>
+        <Box display="flex" alignItems="center" gap={1} justifyContent="flex-end">
+          <MuiTooltip title={t('assistant.exportPdf')}>
+            <span>
+              <IconButton
+                size="small"
+                aria-label={t('assistant.exportPdf')}
+                disabled={exporting}
+                onClick={() => void exportPdf()}
+                sx={{ color: 'text.secondary' }}
+              >
+                {exporting ? <CircularProgress size={16} /> : <PictureAsPdfIcon fontSize="small" />}
+              </IconButton>
+            </span>
+          </MuiTooltip>
           {pdfError && (
             <Typography variant="caption" color="error">
               {t('assistant.exportPdfError')}

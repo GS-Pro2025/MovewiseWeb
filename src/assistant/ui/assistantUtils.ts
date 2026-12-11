@@ -93,3 +93,6 @@ export function formatDateTime(iso: string | null | undefined, locale: string): 
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
+
+export const initialsOf = (first?: string, last?: string) =>
+  `${(first ?? '').trim().charAt(0)}${(last ?? '').trim().charAt(0)}`.toUpperCase();
